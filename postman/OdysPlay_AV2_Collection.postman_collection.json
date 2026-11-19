@@ -1,0 +1,694 @@
+{
+  "info": {
+    "_postman_id": "9f4c7d2a-6b7c-4a5e-9a2d-0d157a2b0001",
+    "name": "OdysPlay_AV2_Collection",
+    "description": "Collection para login JWT e CRUD protegido de notícias/comunidades do OdysPlay. Execute Login antes das requisições protegidas.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{authorization_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "host",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "authorization_token",
+      "value": ""
+    },
+    {
+      "key": "noticia_id",
+      "value": "1"
+    },
+    {
+      "key": "comunidade_id",
+      "value": "1"
+    },
+    {
+      "key": "user_id",
+      "value": "1"
+    },
+    {
+      "key": "other_user_id",
+      "value": "2"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login - extrair JWT",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{host}}/login",
+              "host": [
+                "{{host}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "Troque username e password pelas credenciais reais. O script salva o token no nível da collection.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"usuario1\",\n  \"password\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login retorna 200', function () { pm.response.to.have.status(200); });",
+                  "let token = pm.response.headers.get('Authorization');",
+                  "if (token && token.startsWith('Bearer ')) token = token.substring(7);",
+                  "if (!token) {",
+                  "  try { token = pm.response.json().token; } catch (e) {}",
+                  "}",
+                  "pm.test('JWT foi retornado', function () { pm.expect(token, 'token JWT').to.be.a('string').and.not.empty; });",
+                  "if (token) {",
+                  "  pm.collectionVariables.set('authorization_token', token);",
+                  "  console.log('JWT salvo em authorization_token');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Notícias",
+      "item": [
+        {
+          "name": "Listar minhas notícias",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{host}}/noticia",
+              "host": [
+                "{{host}}"
+              ],
+              "path": [
+                "noticia"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{authorization_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lista de notícias retorna 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar notícia",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{host}}/noticia",
+              "host": [
+                "{{host}}"
+              ],
+              "path": [
+                "noticia"
+              ]
+            },
+            "description": "Para usuário comum, o backend substitui idUsuario pelo ID do usuário autenticado.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{authorization_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Notícia de teste AV2\",\n  \"autor\": \"Usuario A\",\n  \"conteudo\": \"Conteúdo de teste criado pelo Postman.\",\n  \"categoria\": \"Tecnologia\",\n  \"idUsuario\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Criou com sucesso', function () { pm.response.to.have.status(201); });",
+                  "const data = pm.response.json();",
+                  "if (data && data.id) pm.collectionVariables.set('noticia_id', data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buscar notícia criada",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{host}}/noticia/{{noticia_id}}",
+              "host": [
+                "{{host}}"
+              ],
+              "path": [
+                "noticia",
+                "{{noticia_id}}"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{authorization_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Consulta retorna 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Atualizar notícia",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{host}}/noticia/{{noticia_id}}",
+              "host": [
+                "{{host}}"
+              ],
+              "path": [
+                "noticia",
+                "{{noticia_id}}"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{authorization_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Notícia atualizada AV2\",\n  \"autor\": \"Usuario A\",\n  \"conteudo\": \"Conteúdo atualizado pelo Postman.\",\n  \"categoria\": \"Tecnologia\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Atualização retorna 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Excluir notícia",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{host}}/noticia/{{noticia_id}}",
+              "host": [
+                "{{host}}"
+              ],
+              "path": [
+                "noticia",
+                "{{noticia_id}}"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{authorization_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Exclusão retorna 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Comunidades",
+      "item": [
+        {
+          "name": "Listar minhas comunidades",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{host}}/comunidade",
+              "host": [
+                "{{host}}"
+              ],
+              "path": [
+                "comunidade"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{authorization_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lista de comunidades retorna 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar comunidade",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{host}}/comunidade",
+              "host": [
+                "{{host}}"
+              ],
+              "path": [
+                "comunidade"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{authorization_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Comunidade de Teste AV2\",\n  \"regras\": \"Respeitar os membros e manter o foco no tema.\",\n  \"descricao\": \"Comunidade criada para demonstrar o CRUD da AV2.\",\n  \"topicoPrincipal\": \"Jogos\",\n  \"idUsuario\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Criação retorna 201', () => pm.response.to.have.status(201));",
+                  "const data=pm.response.json(); if(data && data.id) pm.collectionVariables.set('comunidade_id',data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buscar comunidade",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{host}}/comunidade/{{comunidade_id}}",
+              "host": [
+                "{{host}}"
+              ],
+              "path": [
+                "comunidade",
+                "{{comunidade_id}}"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{authorization_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Consulta retorna 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Atualizar comunidade",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{host}}/comunidade/{{comunidade_id}}",
+              "host": [
+                "{{host}}"
+              ],
+              "path": [
+                "comunidade",
+                "{{comunidade_id}}"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{authorization_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Comunidade AV2 Atualizada\",\n  \"regras\": \"Respeito e participação.\",\n  \"descricao\": \"Descrição atualizada.\",\n  \"topicoPrincipal\": \"Jogos\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Atualização retorna 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Excluir comunidade",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{host}}/comunidade/{{comunidade_id}}",
+              "host": [
+                "{{host}}"
+              ],
+              "path": [
+                "comunidade",
+                "{{comunidade_id}}"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{authorization_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Exclusão retorna 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Usuários e segurança",
+      "item": [
+        {
+          "name": "Consultar meu usuário (DTO sem senha)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{host}}/user/{{user_id}}",
+              "host": [
+                "{{host}}"
+              ],
+              "path": [
+                "user",
+                "{{user_id}}"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{authorization_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Consulta do usuário retorna 200', () => pm.response.to.have.status(200));",
+                  "const data=pm.response.json();",
+                  "pm.test('Resposta não expõe senha', () => { pm.expect(data).to.not.have.property('password'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Acesso ao usuário de outra pessoa (esperado 403)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{host}}/user/{{other_user_id}}",
+              "host": [
+                "{{host}}"
+              ],
+              "path": [
+                "user",
+                "{{other_user_id}}"
+              ]
+            },
+            "description": "Configure other_user_id com o ID de outro usuário. O token deve pertencer ao usuário A.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{authorization_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Usuário comum não pode consultar outro usuário', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teste de token inválido (esperado 401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{host}}/user/test-protegido",
+              "host": [
+                "{{host}}"
+              ],
+              "path": [
+                "user",
+                "test-protegido"
+              ]
+            },
+            "description": "Este teste sobrescreve temporariamente a variável da collection. Execute Login novamente para restaurar o JWT válido.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{authorization_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Token inválido deve retornar 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('authorization_token', 'token-invalido-para-teste');"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

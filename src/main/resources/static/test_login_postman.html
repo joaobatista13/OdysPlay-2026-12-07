@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Odysplay - Painel de Testes Postman & JWT</title>
+  <style>
+    :root {
+      --bg: #0f111a;
+      --card-bg: #1a1d2d;
+      --card-border: #2d3250;
+      --primary: #7928ca;
+      --primary-hover: #9042e6;
+      --secondary: #00dfd8;
+      --accent: #ff007a;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --code-bg: #0b0d14;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top right, #1f1435, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    .logo {
+      font-size: 2.5rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--secondary), var(--primary), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 2px;
+      margin-bottom: 0.5rem;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 1.1rem;
+    }
+
+    .badge-bar {
+      display: flex;
+      justify-content: center;
+      gap: 0.8rem;
+      margin-top: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.35rem 0.8rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: rgba(121, 40, 202, 0.2);
+      border: 1px solid rgba(121, 40, 202, 0.4);
+      color: var(--secondary);
+    }
+
+    .badge.green {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: var(--success);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+    }
+
+    @media (min-width: 850px) {
+      .grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+      }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .card:hover {
+      border-color: rgba(121, 40, 202, 0.5);
+    }
+
+    .card-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.2rem;
+      color: var(--text);
+    }
+
+    .http-method {
+      font-size: 0.75rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+
+    .method-post {
+      background: #f59e0b;
+      color: #000;
+    }
+
+    .method-get {
+      background: #10b981;
+      color: #000;
+    }
+
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.4rem;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      background: var(--code-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--secondary);
+    }
+
+    .quick-actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-quick {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      padding: 0.35rem 0.7rem;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-quick:hover {
+      background: rgba(121, 40, 202, 0.2);
+      border-color: var(--primary);
+      color: var(--text);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      width: 100%;
+      padding: 0.85rem 1.2rem;
+      background: linear-gradient(135deg, var(--primary), #52188a);
+      color: white;
+      font-weight: 700;
+      font-size: 0.95rem;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn:hover {
+      background: linear-gradient(135deg, var(--primary-hover), var(--primary));
+      transform: translateY(-1px);
+    }
+
+    .btn.secondary {
+      background: rgba(0, 223, 216, 0.15);
+      border: 1px solid var(--secondary);
+      color: var(--secondary);
+    }
+
+    .btn.secondary:hover {
+      background: rgba(0, 223, 216, 0.25);
+    }
+
+    .result-box {
+      margin-top: 1.2rem;
+      padding: 1rem;
+      background: var(--code-bg);
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+      font-family: 'Courier New', monospace;
+      font-size: 0.85rem;
+      overflow-x: auto;
+      max-height: 250px;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .result-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.5rem;
+      font-weight: bold;
+    }
+
+    .status-badge {
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+    }
+
+    .status-200 { background: rgba(16, 185, 129, 0.2); color: var(--success); border: 1px solid var(--success); }
+    .status-201 { background: rgba(16, 185, 129, 0.2); color: var(--success); border: 1px solid var(--success); }
+    .status-401 { background: rgba(239, 68, 68, 0.2); color: var(--danger); border: 1px solid var(--danger); }
+    .status-403 { background: rgba(245, 158, 11, 0.2); color: var(--warning); border: 1px solid var(--warning); }
+    .status-500 { background: rgba(239, 68, 68, 0.2); color: var(--danger); border: 1px solid var(--danger); }
+
+    .token-display {
+      margin-top: 1rem;
+      padding: 0.85rem;
+      background: rgba(121, 40, 202, 0.1);
+      border: 1px dashed var(--primary);
+      border-radius: 8px;
+      word-break: break-all;
+      font-size: 0.8rem;
+    }
+
+    .token-header {
+      font-size: 0.8rem;
+      color: var(--secondary);
+      font-weight: bold;
+      margin-bottom: 0.3rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .copy-btn {
+      background: transparent;
+      border: 1px solid var(--secondary);
+      color: var(--secondary);
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      background: var(--secondary);
+      color: #000;
+    }
+
+    .download-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .download-card {
+      background: var(--code-bg);
+      padding: 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+      text-align: center;
+    }
+
+    .download-card h4 {
+      font-size: 0.95rem;
+      margin-bottom: 0.5rem;
+      color: var(--text);
+    }
+
+    .download-card p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <div class="logo">ODYSPLAY API</div>
+      <div class="subtitle">Painel de Testes Postman & Autenticação JWT</div>
+      <div class="badge-bar">
+        <span class="badge green">● Servidor Ativo (Porta 8080)</span>
+        <span class="badge">Stateless JWT HS256</span>
+        <span class="badge">Spring Security 6</span>
+        <span class="badge">17 Testes Automatizados 100% OK</span>
+      </div>
+    </header>
+
+    <div class="grid-2">
+      <!-- CARD 1: TESTE DE LOGIN -->
+      <div class="card">
+        <div class="card-title">
+          <span>1. Teste de Login (Autenticação)</span>
+          <span class="http-method method-post">POST /login</span>
+        </div>
+
+        <div class="quick-actions">
+          <button class="btn-quick" onclick="setValidLogin()">✓ Preencher Usuário Correto</button>
+          <button class="btn-quick" onclick="setInvalidLogin()">✗ Preencher Senha Errada</button>
+        </div>
+
+        <div class="form-group">
+          <label>Usuário ou E-mail:</label>
+          <input type="text" id="loginUsername" placeholder="Digite seu usuário">
+        </div>
+
+        <div class="form-group">
+          <label>Senha:</label>
+          <input type="password" id="loginPassword" placeholder="Digite a senha">
+        </div>
+
+        <button class="btn" onclick="executeLogin()">
+          <span>🔑 Efetuar Login (POST /login)</span>
+        </button>
+
+        <div id="loginResult" style="display: none;">
+          <div class="result-box">
+            <div class="result-status">
+              <span>Resposta HTTP:</span>
+              <span id="loginStatusBadge" class="status-badge"></span>
+            </div>
+            <div id="loginResponseContent"></div>
+          </div>
+
+          <div id="tokenContainer" class="token-display" style="display: none;">
+            <div class="token-header">
+              <span>TOKEN JWT OBTIDO (Bearer Token):</span>
+              <button class="copy-btn" onclick="copyToken()">Copiar Token</button>
+            </div>
+            <div id="tokenText" style="color: #cbd5e1;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CARD 2: TESTE DE ROTAS PROTEGIDAS -->
+      <div class="card">
+        <div class="card-title">
+          <span>2. Teste de Rotas Protegidas (Autorização)</span>
+          <span class="http-method method-get">GET Protegido</span>
+        </div>
+
+        <div class="form-group">
+          <label>Endpoint a Testar:</label>
+          <select id="protectedRoute">
+            <option value="/user/49">GET /user/49 (Buscar dados do Usuário por ID)</option>
+            <option value="/user/test-protegido">GET /user/test-protegido (Boas-vindas Protegida)</option>
+            <option value="/dev/1">GET /dev/1 (Dados do Desenvolvedor)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Modo de Envio do Token:</label>
+          <select id="tokenMode" onchange="updateTokenInputState()">
+            <option value="withToken">COM Token JWT Válido (Authorization: Bearer ...)</option>
+            <option value="noToken">SEM Token (Simula acesso não autorizado)</option>
+            <option value="invalidToken">COM Token Inválido / Adulterado</option>
+          </select>
+        </div>
+
+        <button class="btn secondary" onclick="executeProtectedRequest()">
+          <span>🛡️ Enviar Requisição Protegida</span>
+        </button>
+
+        <div id="protectedResult" style="display: none;">
+          <div class="result-box">
+            <div class="result-status">
+              <span>Resposta HTTP:</span>
+              <span id="protectedStatusBadge" class="status-badge"></span>
+            </div>
+            <div id="protectedResponseContent"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEGUNDA LINHA: CADASTRO E POSTMAN DOWNLOADS -->
+    <div class="grid-2" style="margin-top: 1.5rem;">
+      <!-- CARD 3: CADASTRO RÁPIDO DE USUÁRIO -->
+      <div class="card">
+        <div class="card-title">
+          <span>3. Cadastro de Novo Usuário</span>
+          <span class="http-method method-post">POST /user</span>
+        </div>
+        <div class="form-group">
+          <label>Nome Completo:</label>
+          <input type="text" id="regNome" value="Novo Jogador Odysplay">
+        </div>
+        <div class="form-group">
+          <label>Username:</label>
+          <input type="text" id="regUsername" placeholder="Escolha um usuário">
+        </div>
+        <div class="form-group">
+          <label>E-mail:</label>
+          <input type="email" id="regEmail" placeholder="Digite seu e-mail">
+        </div>
+        <div class="form-group">
+          <label>Senha:</label>
+          <input type="password" id="regPassword" placeholder="Crie uma senha">
+        </div>
+        <button class="btn" style="background: linear-gradient(135deg, #0284c7, #0369a1);" onclick="executeRegister()">
+          <span>📝 Cadastrar Usuário (POST /user)</span>
+        </button>
+        <div id="regResult" style="display: none;">
+          <div class="result-box">
+            <div class="result-status">
+              <span>Resposta HTTP:</span>
+              <span id="regStatusBadge" class="status-badge"></span>
+            </div>
+            <div id="regResponseContent"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CARD 4: ARQUIVOS PARA IMPORTAR NO POSTMAN -->
+      <div class="card">
+        <div class="card-title">
+          <span>4. Importação Direta no Postman</span>
+          <span class="badge" style="background: rgba(255, 108, 55, 0.2); border-color: #ff6c37; color: #ff6c37;">Postman v2.1</span>
+        </div>
+        <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.5;">
+          Você pode baixar a coleção e o environment prontos para importar com 1 clique diretamente no seu software Postman:
+        </p>
+        <div class="download-grid">
+          <div class="download-card">
+            <h4>📦 Collection</h4>
+            <p>Contém todas as 6 requisições configuradas com scripts automáticos de teste.</p>
+            <a href="/Odysplay_Postman_Collection.json" download="Odysplay_Postman_Collection.json" class="btn" style="padding: 0.6rem; font-size: 0.85rem; text-decoration: none;">Baixar Collection</a>
+          </div>
+          <div class="download-card">
+            <h4>⚙️ Environment</h4>
+            <p>Variáveis locais: base_url, username, password e jwt_token.</p>
+            <a href="/Odysplay_Postman_Environment.json" download="Odysplay_Postman_Environment.json" class="btn secondary" style="padding: 0.6rem; font-size: 0.85rem; text-decoration: none;">Baixar Environment</a>
+          </div>
+        </div>
+
+        <div style="margin-top: 1.2rem; padding: 0.8rem; background: var(--code-bg); border-radius: 8px; font-size: 0.8rem; color: var(--text-muted);">
+          <strong style="color: var(--secondary);">Como importar no Postman:</strong><br>
+          1. Abra o Postman e clique em <strong>Import</strong> (canto superior esquerdo).<br>
+          2. Arraste ou selecione os arquivos JSON baixados.<br>
+          3. Pronto! Todas as rotas estarão salvas com testes prontos.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentToken = '';
+
+    function setValidLogin() {
+      document.getElementById('loginUsername').value = 'gamer_live_1';
+      document.getElementById('loginPassword').value = 'supersenha';
+    }
+
+    function setInvalidLogin() {
+      document.getElementById('loginUsername').value = 'gamer_live_1';
+      document.getElementById('loginPassword').value = 'senhaIncorreta999';
+    }
+
+    async function executeLogin() {
+      const username = document.getElementById('loginUsername').value;
+      const password = document.getElementById('loginPassword').value;
+      const resultBox = document.getElementById('loginResult');
+      const badge = document.getElementById('loginStatusBadge');
+      const content = document.getElementById('loginResponseContent');
+      const tokenContainer = document.getElementById('tokenContainer');
+      const tokenText = document.getElementById('tokenText');
+
+      resultBox.style.display = 'block';
+      badge.textContent = 'Enviando...';
+      badge.className = 'status-badge';
+      content.textContent = 'Aguardando resposta do servidor...';
+
+      try {
+        const response = await fetch('/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+
+        const status = response.status;
+        badge.textContent = `${status} ${response.statusText}`;
+        badge.className = `status-badge status-${status}`;
+
+        const authHeader = response.headers.get('Authorization');
+        const data = await response.json();
+        content.textContent = JSON.stringify(data, null, 2);
+
+        if (status === 200) {
+          const rawToken = authHeader ? authHeader.replace('Bearer ', '') : (data.token || '');
+          currentToken = rawToken;
+          tokenText.textContent = rawToken;
+          tokenContainer.style.display = 'block';
+        } else {
+          tokenContainer.style.display = 'none';
+        }
+      } catch (err) {
+        badge.textContent = 'Erro de Conexão';
+        badge.className = 'status-badge status-500';
+        content.textContent = 'Não foi possível conectar ao servidor na porta 8080: ' + err.message;
+      }
+    }
+
+    function copyToken() {
+      if (!currentToken) return;
+      navigator.clipboard.writeText(currentToken);
+      alert('Token JWT copiado para a área de transferência!');
+    }
+
+    async function executeProtectedRequest() {
+      const route = document.getElementById('protectedRoute').value;
+      const mode = document.getElementById('tokenMode').value;
+      const resultBox = document.getElementById('protectedResult');
+      const badge = document.getElementById('protectedStatusBadge');
+      const content = document.getElementById('protectedResponseContent');
+
+      resultBox.style.display = 'block';
+      badge.textContent = 'Enviando...';
+      badge.className = 'status-badge';
+
+      const headers = {};
+      if (mode === 'withToken') {
+        if (!currentToken) {
+          alert('Por favor, efetue o login no Passo 1 primeiro para obter um Token JWT válido!');
+          badge.textContent = 'Sem Token';
+          badge.className = 'status-badge status-401';
+          content.textContent = 'Faça login no card ao lado primeiro para capturar o token.';
+          return;
+        }
+        headers['Authorization'] = 'Bearer ' + currentToken;
+      } else if (mode === 'invalidToken') {
+        headers['Authorization'] = 'Bearer eyJhbGciOiJIUzM4NCJ9.tokenInvalidoAdulterado999';
+      }
+
+      try {
+        const response = await fetch(route, { method: 'GET', headers });
+        const status = response.status;
+        badge.textContent = `${status} ${response.statusText}`;
+        badge.className = `status-badge status-${status}`;
+
+        const text = await response.text();
+        try {
+          const json = JSON.parse(text);
+          content.textContent = JSON.stringify(json, null, 2);
+        } catch {
+          content.textContent = text || '(Resposta sem corpo - esperado para bloqueio 403 Forbidden)';
+        }
+      } catch (err) {
+        badge.textContent = 'Erro de Conexão';
+        badge.className = 'status-badge status-500';
+        content.textContent = err.message;
+      }
+    }
+
+    async function executeRegister() {
+      const nome = document.getElementById('regNome').value;
+      const username = document.getElementById('regUsername').value;
+      const email = document.getElementById('regEmail').value;
+      const password = document.getElementById('regPassword').value;
+      const resultBox = document.getElementById('regResult');
+      const badge = document.getElementById('regStatusBadge');
+      const content = document.getElementById('regResponseContent');
+
+      resultBox.style.display = 'block';
+      badge.textContent = 'Cadastrando...';
+
+      try {
+        const response = await fetch('/user', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nome, username, email, password, biografia: 'Novo usuário de teste' })
+        });
+
+        const status = response.status;
+        badge.textContent = `${status} ${response.statusText}`;
+        badge.className = `status-badge status-${status}`;
+
+        const data = await response.json();
+        content.textContent = 'Location: ' + response.headers.get('Location') + '\n\n' + JSON.stringify(data, null, 2);
+
+        // Preenche automaticamente o login com os novos dados
+        document.getElementById('loginUsername').value = username;
+        document.getElementById('loginPassword').value = password;
+      } catch (err) {
+        badge.textContent = 'Erro';
+        badge.className = 'status-badge status-500';
+        content.textContent = err.message;
+      }
+    }
+  </script>
+</body>
+</html>

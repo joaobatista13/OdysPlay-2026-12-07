@@ -1,0 +1,355 @@
+{
+	"info": {
+		"_postman_id": "odysplay-auth-jwt-collection-v2",
+		"name": "Odysplay - Atividade de Seguranca JWT",
+		"description": "Coleção de testes de Autenticação e Autorização JWT para a API REST do projeto Odysplay, em conformidade com os requisitos da atividade acadêmica.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "jwt_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "username",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "password",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "email",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "test_resource_id",
+			"value": "2",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "0. Cadastro de Usuário (Público - Preparação)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"nome\": \"Jogador Odysplay Teste\",\n  \"username\": \"{{username}}\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"biografia\": \"Perfil de teste para autenticação JWT\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/user",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"user"
+					]
+				},
+				"description": "Endpoint público POST /user para registrar usuário caso ainda não exista no banco local."
+			},
+			"response": []
+		},
+		{
+			"name": "Teste 1 — Login válido (POST /login)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Status code é 200 OK', function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test('Cabeçalho Authorization presente com Bearer', function () {",
+							"    pm.response.to.have.header('Authorization');",
+							"    var authHeader = pm.response.headers.get('Authorization');",
+							"    pm.expect(authHeader).to.match(/^Bearer\\s+/);",
+							"    var token = authHeader.replace(/^Bearer\\s+/, '');",
+							"    pm.environment.set('jwt_token', token);",
+							"    pm.collectionVariables.set('jwt_token', token);",
+							"    console.log('Token JWT salvo: ' + token);",
+							"});",
+							"",
+							"pm.test('Corpo JSON contém token e type Bearer', function () {",
+							"    var jsonData = pm.response.json();",
+							"    pm.expect(jsonData).to.have.property('token');",
+							"    pm.expect(jsonData).to.have.property('type', 'Bearer');",
+							"    if (jsonData.token) {",
+							"        pm.environment.set('jwt_token', jsonData.token);",
+							"        pm.collectionVariables.set('jwt_token', jsonData.token);",
+							"    }",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/login",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"login"
+					]
+				},
+				"description": "Realiza autenticação com credenciais corretas. Retorna HTTP 200 OK e emite o token JWT no cabeçalho Authorization e no corpo JSON."
+			},
+			"response": []
+		},
+		{
+			"name": "Teste 2 — Login inválido (POST /login)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Status code é 401 Unauthorized', function () {",
+							"    pm.response.to.have.status(401);",
+							"});",
+							"",
+							"pm.test('Corpo JSON contém status 401 e mensagem genérica', function () {",
+							"    var jsonData = pm.response.json();",
+							"    pm.expect(jsonData.status).to.eql(401);",
+							"    pm.expect(jsonData.message).to.eql('Credenciais inválidas');",
+							"});",
+							"",
+							"pm.test('Não emite cabeçalho Authorization', function () {",
+							"    pm.expect(pm.response.headers.has('Authorization')).to.be.false;",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"senha_completamente_incorreta_999\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/login",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"login"
+					]
+				},
+				"description": "Envia credenciais incorretas ao POST /login. Deve retornar HTTP 401 Unauthorized com resposta JSON padronizada."
+			},
+			"response": []
+		},
+		{
+			"name": "Teste 3 — Rota protegida com token (GET /game/:id)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Requisição autenticada com sucesso (200 OK ou 404 caso ID não cadastrado)', function () {",
+							"    pm.expect(pm.response.code === 200 || pm.response.code === 404).to.be.true;",
+							"    pm.expect(pm.response.code).to.not.eql(401);",
+							"    pm.expect(pm.response.code).to.not.eql(403);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "{{jwt_token}}",
+							"type": "string"
+						}
+					]
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/game/{{test_resource_id}}",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"game",
+						"{{test_resource_id}}"
+					]
+				},
+				"description": "Consulta de recurso real existente no Odysplay (GET /game/:id) enviando token JWT válido no cabeçalho Authorization: Bearer <token>."
+			},
+			"response": []
+		},
+		{
+			"name": "Teste 4 — Rota protegida sem token (GET /game/:id)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Status code é 401 Unauthorized ou 403 Forbidden', function () {",
+							"    pm.expect([401, 403]).to.include(pm.response.code);",
+							"});",
+							"",
+							"pm.test('Não expõe dados confidenciais na resposta de erro', function () {",
+							"    var jsonData = pm.response.json();",
+							"    pm.expect(jsonData).to.have.property('status');",
+							"    pm.expect(jsonData).to.have.property('message');",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/game/{{test_resource_id}}",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"game",
+						"{{test_resource_id}}"
+					]
+				},
+				"description": "Tenta acessar a rota protegida GET /game/:id sem enviar o cabeçalho Authorization. O Spring Security bloqueia a requisição."
+			},
+			"response": []
+		},
+		{
+			"name": "Teste 5 — Token inválido ou adulterado (GET /game/:id)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Status code é 401 Unauthorized', function () {",
+							"    pm.response.to.have.status(401);",
+							"});",
+							"",
+							"pm.test('Mensagem de erro de autenticação retornada', function () {",
+							"    var jsonData = pm.response.json();",
+							"    pm.expect(jsonData.status).to.eql(401);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c3VhcmlvX2hhY2tlciIsImV4cCI6OTk5OTk5OTk5OX0.ASSINATURA_ADULTERADA_TOTALMENTE_INVALIDA",
+							"type": "string"
+						}
+					]
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/game/{{test_resource_id}}",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"game",
+						"{{test_resource_id}}"
+					]
+				},
+				"description": "Tenta acessar a rota protegida com assinatura violada. O filtro rejeita a requisição com HTTP 401."
+			},
+			"response": []
+		},
+		{
+			"name": "Teste 6 — Token expirado (GET /game/:id)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Status code é 401 Unauthorized para token expirado', function () {",
+							"    pm.response.to.have.status(401);",
+							"});",
+							"",
+							"pm.test('Nenhum dado do recurso é retornado', function () {",
+							"    var jsonData = pm.response.json();",
+							"    pm.expect(jsonData.status).to.eql(401);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJqb2dhZG9yX29keXNwbGF5IiwiaWF0IjoxNTE0Nzc0NDAwLCJleHAiOjE1MTQ3NzQ0MDF9.k95v31xL9k89M-e_TOKEN_EXPIRADO_EM_2018_DEMO",
+							"type": "string"
+						}
+					]
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/game/{{test_resource_id}}",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"game",
+						"{{test_resource_id}}"
+					]
+				},
+				"description": "Envia um token com claim 'exp' no passado. O parser JJWT detecta a expiração e o filtro bloqueia o acesso com 401 Unauthorized."
+			},
+			"response": []
+		}
+	]
+}

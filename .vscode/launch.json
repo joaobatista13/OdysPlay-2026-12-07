@@ -1,0 +1,15 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Spring Boot-ProjetoPro01Application<projetoPro01>",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "mainClass": "com.aluno.projetoPro01.ProjetoPro01Application",
+            "projectName": "projetoPro01",
+            "args": "",
+            "envFile": "${workspaceFolder}/.env"
+        }
+    ]
+}

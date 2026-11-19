@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OdysPlay | Login</title><link rel="stylesheet" href="styles.css"></head>
+<body><main class="auth"><section class="panel">
+<div class="brand">ODYSPLAY</div><h1>Entrar na sua conta</h1><p class="muted">Acesse suas notícias e comunidades.</p>
+<form id="loginForm">
+<div class="field"><label for="username">Usuário ou e-mail</label><input id="username" autocomplete="username" required></div>
+<div class="field"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required></div>
+<button type="submit">Entrar</button></form><div id="message" aria-live="polite"></div>
+<p class="muted">Ainda não tem conta? <a href="signup.html">Cadastre-se</a></p></section></main>
+<script src="script.js"></script><script>document.getElementById('loginForm').addEventListener('submit',login);</script></body></html>

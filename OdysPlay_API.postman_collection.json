@@ -1,0 +1,1330 @@
+{
+	"info": {
+		"_postman_id": "a9b8c7d6-e5f4-4a3b-8c2d-1e0f9a8b7c6d",
+		"name": "OdysPlay API - Completo",
+		"description": "Coleção completa de testes para a API REST OdysPlay (Spring Boot + MySQL) conforme critérios da Avaliação de Programação II.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "userId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "userId2",
+			"value": "2",
+			"type": "string"
+		},
+		{
+			"key": "devId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "empresaId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "noticiaId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "comunidadeId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "gameId",
+			"value": "1",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "1. Endpoints Básicos (CRUD)",
+			"item": [
+				{
+					"name": "1.1 User",
+					"item": [
+						{
+							"name": "POST /user - Criar Usuário 1 (Caio)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 201 Created\", function () {",
+											"    pm.response.to.have.status(201);",
+											"});",
+											"if (pm.response.code === 201) {",
+											"    var res = pm.response.json();",
+											"    if (res.id) {",
+											"        pm.collectionVariables.set(\"userId\", res.id);",
+											"        console.log(\"userId definido para: \" + res.id);",
+											"    }",
+											"}"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"nome\": \"Caio\",\n    \"username\": \"caio_{{$timestamp}}\",\n    \"email\": \"caio_{{$timestamp}}@email.com\",\n    \"password\": \"12345678\",\n    \"biografia\": \"Amo jogos indie\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl}}/user",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"user"
+									]
+								}
+							}
+						},
+						{
+							"name": "POST /user - Criar Usuário 2 (Empresa)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 201 Created\", function () {",
+											"    pm.response.to.have.status(201);",
+											"});",
+											"if (pm.response.code === 201) {",
+											"    var res = pm.response.json();",
+											"    if (res.id) {",
+											"        pm.collectionVariables.set(\"userId2\", res.id);",
+											"        console.log(\"userId2 definido para: \" + res.id);",
+											"    }",
+											"}"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"nome\": \"Studio Games\",\n    \"username\": \"studio_{{$timestamp}}\",\n    \"email\": \"studio_{{$timestamp}}@email.com\",\n    \"password\": \"12345678\",\n    \"biografia\": \"Estúdio desenvolvedor de jogos digitais\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl}}/user",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"user"
+									]
+								}
+							}
+						},
+						{
+							"name": "GET /user - Listar Todos os Usuários",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 200 OK\", function () {",
+											"    pm.response.to.have.status(200);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/user",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"user"
+									]
+								}
+							}
+						},
+						{
+							"name": "GET /user/:id - Buscar Usuário por ID",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 200 OK\", function () {",
+											"    pm.response.to.have.status(200);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/user/{{userId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"user",
+										"{{userId}}"
+									]
+								}
+							}
+						},
+						{
+							"name": "PUT /user/:id - Atualizar Usuário",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 204 No Content\", function () {",
+											"    pm.response.to.have.status(204);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"biografia\": \"Amo jogos e programar\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl}}/user/{{userId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"user",
+										"{{userId}}"
+									]
+								}
+							}
+						},
+						{
+							"name": "DELETE /user/:id - Excluir Usuário",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 204 No Content\", function () {",
+											"    pm.response.to.have.status(204);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/user/{{userId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"user",
+										"{{userId}}"
+									]
+								}
+							}
+						}
+					]
+				},
+				{
+					"name": "1.2 Dev",
+					"item": [
+						{
+							"name": "POST /dev - Criar Dev",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 201 Created\", function () {",
+											"    pm.response.to.have.status(201);",
+											"});",
+											"if (pm.response.code === 201) {",
+											"    var res = pm.response.json();",
+											"    if (res.id) {",
+											"        pm.collectionVariables.set(\"devId\", res.id);",
+											"        console.log(\"devId definido para: \" + res.id);",
+											"    }",
+											"}"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"idUsuario\": {{userId}},\n    \"especialidade\": \"Unity Developer\",\n    \"dataNascimento\": \"1995-05-10\",\n    \"status\": \"DISPONIVEL\",\n    \"githubUrl\": \"github.com/caio\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl}}/dev",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"dev"
+									]
+								}
+							}
+						},
+						{
+							"name": "GET /dev - Listar Todos os Devs",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 200 OK\", function () {",
+											"    pm.response.to.have.status(200);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/dev",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"dev"
+									]
+								}
+							}
+						},
+						{
+							"name": "GET /dev/:id - Buscar Dev por ID",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 200 OK\", function () {",
+											"    pm.response.to.have.status(200);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/dev/{{devId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"dev",
+										"{{devId}}"
+									]
+								}
+							}
+						},
+						{
+							"name": "PUT /dev/:id - Atualizar Dev",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 204 No Content\", function () {",
+											"    pm.response.to.have.status(204);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"status\": \"CONTRATADO\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl}}/dev/{{devId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"dev",
+										"{{devId}}"
+									]
+								}
+							}
+						},
+						{
+							"name": "DELETE /dev/:id - Excluir Dev",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 204 No Content\", function () {",
+											"    pm.response.to.have.status(204);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/dev/{{devId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"dev",
+										"{{devId}}"
+									]
+								}
+							}
+						}
+					]
+				},
+				{
+					"name": "1.3 Empresa",
+					"item": [
+						{
+							"name": "POST /empresa - Criar Empresa",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 201 Created\", function () {",
+											"    pm.response.to.have.status(201);",
+											"});",
+											"if (pm.response.code === 201) {",
+											"    var res = pm.response.json();",
+											"    if (res.id) {",
+											"        pm.collectionVariables.set(\"empresaId\", res.id);",
+											"        console.log(\"empresaId definido para: \" + res.id);",
+											"    }",
+											"}"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"idUsuario\": {{userId2}},\n    \"nomeEmpresa\": \"Indie Studio {{$timestamp}}\",\n    \"cnpj\": \"{{$randomInt}}.345.678/0001-90\",\n    \"setor\": \"Desenvolvimento Indie\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl}}/empresa",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"empresa"
+									]
+								}
+							}
+						},
+						{
+							"name": "GET /empresa - Listar Todas as Empresas",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 200 OK\", function () {",
+											"    pm.response.to.have.status(200);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/empresa",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"empresa"
+									]
+								}
+							}
+						},
+						{
+							"name": "GET /empresa/:id - Buscar Empresa por ID",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 200 OK\", function () {",
+											"    pm.response.to.have.status(200);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/empresa/{{empresaId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"empresa",
+										"{{empresaId}}"
+									]
+								}
+							}
+						},
+						{
+							"name": "PUT /empresa/:id - Atualizar Empresa",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 204 No Content\", function () {",
+											"    pm.response.to.have.status(204);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"setor\": \"Distribuição\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl}}/empresa/{{empresaId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"empresa",
+										"{{empresaId}}"
+									]
+								}
+							}
+						},
+						{
+							"name": "DELETE /empresa/:id - Excluir Empresa",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 204 No Content\", function () {",
+											"    pm.response.to.have.status(204);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/empresa/{{empresaId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"empresa",
+										"{{empresaId}}"
+									]
+								}
+							}
+						}
+					]
+				},
+				{
+					"name": "1.4 Noticia",
+					"item": [
+						{
+							"name": "POST /noticia - Criar Notícia",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 201 Created\", function () {",
+											"    pm.response.to.have.status(201);",
+											"});",
+											"if (pm.response.code === 201) {",
+											"    var res = pm.response.json();",
+											"    if (res.id) {",
+											"        pm.collectionVariables.set(\"noticiaId\", res.id);",
+											"        console.log(\"noticiaId definido para: \" + res.id);",
+											"    }",
+											"}"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"idUsuario\": {{userId}},\n    \"titulo\": \"Novo lançamento\",\n    \"autor\": \"Caio\",\n    \"conteudo\": \"Texto da notícia...\",\n    \"dataPublicacao\": \"2025-09-04T10:00:00\",\n    \"categoria\": \"LANCAMENTOS\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl}}/noticia",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"noticia"
+									]
+								}
+							}
+						},
+						{
+							"name": "GET /noticia - Listar Todas as Notícias",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 200 OK\", function () {",
+											"    pm.response.to.have.status(200);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/noticia",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"noticia"
+									]
+								}
+							}
+						},
+						{
+							"name": "GET /noticia/:id - Buscar Notícia por ID",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 200 OK\", function () {",
+											"    pm.response.to.have.status(200);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/noticia/{{noticiaId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"noticia",
+										"{{noticiaId}}"
+									]
+								}
+							}
+						},
+						{
+							"name": "PUT /noticia/:id - Atualizar Notícia",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 204 No Content\", function () {",
+											"    pm.response.to.have.status(204);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"categoria\": \"ATUALIZACOES\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl}}/noticia/{{noticiaId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"noticia",
+										"{{noticiaId}}"
+									]
+								}
+							}
+						},
+						{
+							"name": "DELETE /noticia/:id - Excluir Notícia",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 204 No Content\", function () {",
+											"    pm.response.to.have.status(204);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/noticia/{{noticiaId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"noticia",
+										"{{noticiaId}}"
+									]
+								}
+							}
+						}
+					]
+				},
+				{
+					"name": "1.5 Comunidade",
+					"item": [
+						{
+							"name": "POST /comunidade - Criar Comunidade",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 201 Created\", function () {",
+											"    pm.response.to.have.status(201);",
+											"});",
+											"if (pm.response.code === 201) {",
+											"    var res = pm.response.json();",
+											"    if (res.id) {",
+											"        pm.collectionVariables.set(\"comunidadeId\", res.id);",
+											"        console.log(\"comunidadeId definido para: \" + res.id);",
+											"    }",
+											"}"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"idUsuario\": {{userId}},\n    \"nome\": \"Devs de RPG {{$timestamp}}\",\n    \"descricao\": \"Grupo para devs de RPG\",\n    \"dataCriacao\": \"2025-09-04T10:00:00\",\n    \"topicoPrincipal\": \"Unity\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl}}/comunidade",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"comunidade"
+									]
+								}
+							}
+						},
+						{
+							"name": "GET /comunidade - Listar Todas as Comunidades",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 200 OK\", function () {",
+											"    pm.response.to.have.status(200);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/comunidade",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"comunidade"
+									]
+								}
+							}
+						},
+						{
+							"name": "GET /comunidade/:id - Buscar Comunidade por ID",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 200 OK\", function () {",
+											"    pm.response.to.have.status(200);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/comunidade/{{comunidadeId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"comunidade",
+										"{{comunidadeId}}"
+									]
+								}
+							}
+						},
+						{
+							"name": "PUT /comunidade/:id - Atualizar Comunidade",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 204 No Content\", function () {",
+											"    pm.response.to.have.status(204);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"topicoPrincipal\": \"Unreal Engine\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl}}/comunidade/{{comunidadeId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"comunidade",
+										"{{comunidadeId}}"
+									]
+								}
+							}
+						},
+						{
+							"name": "DELETE /comunidade/:id - Excluir Comunidade",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 204 No Content\", function () {",
+											"    pm.response.to.have.status(204);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/comunidade/{{comunidadeId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"comunidade",
+										"{{comunidadeId}}"
+									]
+								}
+							}
+						}
+					]
+				},
+				{
+					"name": "1.6 Game (Game Jam)",
+					"item": [
+						{
+							"name": "POST /game - Criar Game Jam",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 201 Created\", function () {",
+											"    pm.response.to.have.status(201);",
+											"});",
+											"if (pm.response.code === 201) {",
+											"    var res = pm.response.json();",
+											"    if (res.id) {",
+											"        pm.collectionVariables.set(\"gameId\", res.id);",
+											"        console.log(\"gameId definido para: \" + res.id);",
+											"    }",
+											"}"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"idDev\": {{devId}},\n    \"idEmpresa\": {{empresaId}},\n    \"nomeGameJam\": \"Game Jam 2025\",\n    \"tema\": \"Cyberpunk\",\n    \"regras\": \"Regras do evento\",\n    \"descricaoGameJam\": \"Descrição detalhada\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl}}/game",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"game"
+									]
+								}
+							}
+						},
+						{
+							"name": "GET /game - Listar Todos os Games",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 200 OK\", function () {",
+											"    pm.response.to.have.status(200);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/game",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"game"
+									]
+								}
+							}
+						},
+						{
+							"name": "GET /game/:id - Buscar Game por ID",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 200 OK\", function () {",
+											"    pm.response.to.have.status(200);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/game/{{gameId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"game",
+										"{{gameId}}"
+									]
+								}
+							}
+						},
+						{
+							"name": "PUT /game/:id - Atualizar Game",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 204 No Content\", function () {",
+											"    pm.response.to.have.status(204);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"premios\": \"R$ 5000,00\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl}}/game/{{gameId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"game",
+										"{{gameId}}"
+									]
+								}
+							}
+						},
+						{
+							"name": "DELETE /game/:id - Excluir Game",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code é 204 No Content\", function () {",
+											"    pm.response.to.have.status(204);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/game/{{gameId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"game",
+										"{{gameId}}"
+									]
+								}
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "2. Endpoints Relacionados (Associação)",
+			"item": [
+				{
+					"name": "User -> Noticia: GET /user/:id/noticias",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code é 200 OK (Lista de Notícias)\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/user/{{userId}}/noticias",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"user",
+								"{{userId}}",
+								"noticias"
+							]
+						}
+					}
+				},
+				{
+					"name": "User -> Comunidade: GET /user/:id/comunidades",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code é 200 OK (Lista de Comunidades)\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/user/{{userId}}/comunidades",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"user",
+								"{{userId}}",
+								"comunidades"
+							]
+						}
+					}
+				},
+				{
+					"name": "Dev -> Game: GET /dev/:id/games",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code é 200 OK (Lista de Games do Dev)\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/dev/{{devId}}/games",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"dev",
+								"{{devId}}",
+								"games"
+							]
+						}
+					}
+				},
+				{
+					"name": "Empresa -> Game: GET /empresa/:id/games",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code é 200 OK (Lista de Games da Empresa)\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/empresa/{{empresaId}}/games",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"empresa",
+								"{{empresaId}}",
+								"games"
+							]
+						}
+					}
+				},
+				{
+					"name": "Game -> Dev/Empresa: GET /game/:id/organizadores",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code é 200 OK (Organizadores Dev e Empresa)\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/game/{{gameId}}/organizadores",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"game",
+								"{{gameId}}",
+								"organizadores"
+							]
+						}
+					}
+				}
+			]
+		}
+	]
+}

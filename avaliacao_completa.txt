@@ -1,0 +1,206 @@
+ADS – Tecnologia em Análise e Desenvolvimento de Sistemas
+Programação II – Java Web Spring Boot
+Professor: Rafael N.R.
+Tema 03: OdysPlay – Plataforma do Ecossistema de Jogos Digitais
+Modelo base para avaliação prática de Programação II no contexto de API REST com Spring Boot em Java.
+Conteúdos: Criação do Banco de dados relacional com ORM (Mapeamento Objeto Relacional); Anotações @JPA nas classes.java Orientado à Objetos (POO), @Entity e outras anotações para mapear as classes.java; MVC (Models, Repositories, Services, Controllers) no padrão REST no Spring Boot.
+1 - Entidades do Sistema
+Class User: Pessoa que acessa a plataforma (jogador, desenvolvedor ou representante de empresa — autenticação centralizada)
+Class Dev: Perfil específico para desenvolvedores de jogos, contendo informações sobre portfólio, especialidades e links externos
+Class Empresa: Estúdio de criação de jogos ou empresa parceira do ecossistema, com dados institucionais e CNPJ
+Class Noticia: Artigos, novidades e publicações postadas na plataforma por usuários autorizados
+Class Game: Eventos competitivos e colaborativos de desenvolvimento de jogos (Game Jams) promovidos na plataforma
+Class Comunidade: Grupos públicos ou privados criados para interação social e discussão sobre tópicos específicos de jogos
+2 - Diagrama ER
+3 - Descrição do Diagrama ER
+Este diagrama representa a modelagem conceitual completa, integrando todos os elementos descritos no contexto. O foco está na plataforma digital OdysPlay, conectando gamers, desenvolvedores independentes e estúdios em um ecossistema de jogos com notícias, Game Jams e comunidades.
+Relacionamentos:
+
+--- TABELA ---
+Relacionamento | Tipo | Descrição
+`User` → `Dev` | 1:0..1 | Um usuário pode ter um perfil de desenvolvedor.
+`User` → `Empresa` | 1:0..1 | Um usuário pode representar uma empresa/estúdio.
+`User` → `Noticia` | 1:N | Um usuário pode publicar várias notícias.
+`User` → `Comunidade` | 1:N | Um usuário pode criar várias comunidades.
+`Dev` → `Game` | 1:N | Um desenvolvedor pode participar de várias Game Jams.
+`Empresa` → `Game` | 1:N | Uma empresa pode organizar ou patrocinar várias Game Jams.
+--- FIM TABELA ---
+
+Chaves Primárias
+Cada entidade possui id do tipo INT AUTO_INCREMENT.
+Chaves Estrangeiras
+Representadas nos relacionamentos como atributos com sufixo id:
+idUsuario → em dev, empresa, noticia, comunidade
+idDev → em game
+idEmpresa → em game
+No diagrama, os relacionamentos gráficos já indicam a existência dessas chaves.
+Observações e sugestões:
+O campo status em Dev: "DISPONIVEL", "CONTRATADO", "FREELANCER".
+O campo cnpj em Empresa: deve ser único e válido.
+O campo categoria em Noticia: "NOVIDADES", "ATUALIZACOES", "LANCAMENTOS".
+O campo tema em Game: define o foco da Game Jam (ex: "Cyberpunk", "Sobrevivência").
+A relação User → Dev/Empresa garante autenticação centralizada: um único login para múltiplos perfis.
+Os campos dataPublicacao e dataCriacao usam TIMESTAMP para registrar data e hora exatas.
+4 - Script SQL para Heidi ou DBeaver (H2 / SQL Standard)
+Abaixo, segue a sugestão de SQL para análise.
+Mas lembre-se, o Banco e Tabelas devem ser startado a partir do arquivo application.properties da pasta resources , e criados de acordo com ORM – Mapeamento Objeto Relacional das classes.java na models.
+Nome do banco para o seu projeto: odysplay_db
+-- =======================================
+-- ODYSPLAY – PLATAFORMA DO ECOSSISTEMA DE JOGOS
+-- Nome do banco: odysplay_db
+-- Criação do banco e tabelas (H2 / SQL)
+-- =======================================
+-- 1. User (tabela raiz)
+CREATE TABLE user (
+id BIGINT AUTO_INCREMENT PRIMARY KEY,
+nome VARCHAR(100) NOT NULL,
+username VARCHAR(50) NOT NULL UNIQUE,
+email VARCHAR(100) NOT NULL UNIQUE,
+password VARCHAR(255) NOT NULL,
+biografia VARCHAR(255)
+);
+-- 2. Dev
+CREATE TABLE dev (
+id BIGINT AUTO_INCREMENT PRIMARY KEY,
+idUsuario BIGINT NOT NULL UNIQUE,
+especialidade VARCHAR(50) NOT NULL,
+dataNascimento DATE NOT NULL,
+status VARCHAR(50) NOT NULL DEFAULT 'DISPONIVEL',
+githubUrl VARCHAR(255),
+biografia VARCHAR(255),
+FOREIGN KEY (idUsuario) REFERENCES user(id) ON DELETE CASCADE
+);
+-- 3. Empresa
+CREATE TABLE empresa (
+id BIGINT AUTO_INCREMENT PRIMARY KEY,
+idUsuario BIGINT NOT NULL UNIQUE,
+nomeEmpresa VARCHAR(100) NOT NULL,
+descricao TEXT,
+cnpj VARCHAR(18) NOT NULL UNIQUE,
+websiteUrl VARCHAR(255),
+setor VARCHAR(50) NOT NULL,
+FOREIGN KEY (idUsuario) REFERENCES user(id) ON DELETE CASCADE
+);
+-- 4. Noticia
+CREATE TABLE noticia (
+id BIGINT AUTO_INCREMENT PRIMARY KEY,
+idUsuario BIGINT NOT NULL,
+titulo VARCHAR(100) NOT NULL,
+autor VARCHAR(100) NOT NULL,
+conteudo TEXT NOT NULL,
+dataPublicacao TIMESTAMP NOT NULL,
+categoria VARCHAR(50) NOT NULL,
+FOREIGN KEY (idUsuario) REFERENCES user(id) ON DELETE CASCADE
+);
+-- 5. Comunidade
+CREATE TABLE comunidade (
+id BIGINT AUTO_INCREMENT PRIMARY KEY,
+idUsuario BIGINT NOT NULL,
+nome VARCHAR(100) NOT NULL UNIQUE,
+regras TEXT,
+descricao VARCHAR(255) NOT NULL,
+dataCriacao TIMESTAMP NOT NULL,
+topicoPrincipal VARCHAR(50) NOT NULL,
+FOREIGN KEY (idUsuario) REFERENCES user(id) ON DELETE CASCADE
+);
+-- 6. Game (Game Jam)
+CREATE TABLE game (
+id BIGINT AUTO_INCREMENT PRIMARY KEY,
+idDev BIGINT,
+idEmpresa BIGINT,
+nomeGameJam VARCHAR(100) NOT NULL,
+tema VARCHAR(100) NOT NULL,
+regras TEXT NOT NULL,
+descricaoGameJam TEXT NOT NULL,
+premios VARCHAR(255),
+FOREIGN KEY (idDev) REFERENCES dev(id) ON DELETE SET NULL,
+FOREIGN KEY (idEmpresa) REFERENCES empresa(id) ON DELETE SET NULL
+);
+Descrição SQL da Modelagem
+Este script representa a modelagem física do banco de dados, traduzindo o modelo conceitual (ER) para a estrutura real do banco.
+Estrutura de Tabelas ******************************************************************
+Cada tabela foi criada com:
+Chaves primárias do tipo BIGINT AUTO_INCREMENT.
+Campos obrigatórios marcados com NOT NULL.
+Restrições de unicidade:
+username e email em user
+idUsuario único em dev e empresa
+cnpj em empresa
+nome em comunidade
+Chaves Estrangeiras e Integridade Referencial
+As constraints FOREIGN KEY garantem integridade referencial:
+idUsuario → em dev, empresa, noticia, comunidade
+idDev → em game
+idEmpresa → em game
+Comportamento:
+ON DELETE CASCADE: ao excluir um user, seus perfis de dev, empresa, noticias e comunidades são removidos.
+ON DELETE SET NULL em game: mantém a Game Jam registrada mesmo se o dev ou empresa forem removidos.
+Restrições de Integridade
+status em Dev: "DISPONIVEL", "CONTRATADO", "FREELANCER".
+categoria em Noticia: "NOVIDADES", "ATUALIZACOES", "LANCAMENTOS".
+dataNascimento em Dev deve ser anterior à data atual.
+dataPublicacao e dataCriacao registram data e hora exatas.
+
+--- TABELA ---
+Tipo | Uso
+`BIGINT` | IDs (padrão JPA)
+`VARCHAR(n)` | Nomes, usernames, emails, categorias, setores
+`TEXT` | Descrições longas, conteúdos de notícias, regras
+`DATE` | Data de nascimento do desenvolvedor
+`TIMESTAMP` | Data e hora de publicação e criação
+--- FIM TABELA ---
+
+Critérios de Avaliação – OdysPlay
+Objetivo: Validar que a API REST foi implementada corretamente, com os endpoints funcionando conforme o padrão REST e os relacionamentos do modelo ER. O aluno só recebe o ponto se o endpoint for testado com Postman e o JSON estiver correto (inclusive campos obrigatórios).
+Apresentação e demonstração em sala.
+Teste cada endpoint em ordem: Primeiro crie user, depois dev, depois empresa, depois noticia, depois comunidade, depois game. Use os ids gerados para montar os relacionamentos.  Estes são os endpoints para criar, ler, atualizar e excluir cada entidade isoladamente.
+1 Endpoints Básicos (CRUD Simples) – 3,0 pontos
+Estes são os endpoints para criar, ler, atualizar e excluir cada entidade isoladamente.
+
+--- TABELA ---
+Entidade | ENDPOINT | MÉTODO | JSON NO BODY | ESPERADO | Acertos / Erros | PONTOS
+`User` | `POST /user` | POST | `{ "nome": "Caio", "username": "caio_gamer", "email": "caio@email.com", "password": "12345678", "biografia": "Amo jogos indie" }` | 201 Created |  | 0,125
+ | `GET /user/1` | GET | – | 200 OK |  | 0,125
+ | `PUT /user/1` | PUT | `{ "biografia": "Amo jogos e programar" }` | 204 No Content |  | 0,125
+ | `DELETE /user/1` | DELETE | – | 204 No Content |  | 0,125
+`Dev` | `POST /dev` | POST | `{ "idUsuario": 1, "especialidade": "Unity Developer", "dataNascimento": "1995-05-10", "status": "DISPONIVEL", "githubUrl": "github.com/caio" }` | 201 Created |  | 0,125
+ | `GET /dev/1` | GET | – | 200 OK |  | 0,125
+ | `PUT /dev/1` | PUT | `{ "status": "CONTRATADO" }` | 204 No Content |  | 0,125
+ | `DELETE /dev/1` | DELETE | – | 204 No Content |  | 0,125
+`Empresa` | `POST /empresa` | POST | `{ "idUsuario": 2, "nomeEmpresa": "Indie Studio", "cnpj": "12.345.678/0001-90", "setor": "Desenvolvimento Indie" }` | 201 Created |  | 0,125
+ | `GET /empresa/1` | GET | – | 200 OK |  | 0,125
+ | `PUT /empresa/1` | PUT | `{ "setor": "Distribuição" }` | 204 No Content |  | 0,125
+ | `DELETE /empresa/1` | DELETE | – | 204 No Content |  | 0,125
+`Noticia` | `POST /noticia` | POST | `{ "idUsuario": 1, "titulo": "Novo lançamento", "autor": "Caio", "conteudo": "Texto da notícia...", "dataPublicacao": "2025-09-04T10:00:00", "categoria": "LANCAMENTOS" }` | 201 Created |  | 0,125
+ | `GET /noticia/1` | GET | – | 200 OK |  | 0,125
+ | `PUT /noticia/1` | PUT | `{ "categoria": "ATUALIZACOES" }` | 204 No Content |  | 0,125
+ | `DELETE /noticia/1` | DELETE | – | 204 No Content |  | 0,125
+`Comunidade` | `POST /comunidade` | POST | `{ "idUsuario": 1, "nome": "Devs de RPG", "descricao": "Grupo para devs de RPG", "dataCriacao": "2025-09-04T10:00:00", "topicoPrincipal": "Unity" }` | 201 Created |  | 0,125
+ | `GET /comunidade/1` | GET | – | 200 OK |  | 0,125
+ | `PUT /comunidade/1` | PUT | `{ "topicoPrincipal": "Unreal Engine" }` | 204 No Content |  | 0,125
+ | `DELETE /comunidade/1` | DELETE | – | 204 No Content |  | 0,125
+`Game` | `POST /game` | POST | `{ "idDev": 1, "idEmpresa": 1, "nomeGameJam": "Game Jam 2025", "tema": "Cyberpunk", "regras": "Regras do evento", "descricaoGameJam": "Descrição detalhada" }` | 201 Created |  | 0,125
+ | `GET /game/1` | GET | – | 200 OK |  | 0,125
+ | `PUT /game/1` | PUT | `{ "premios": "R$ 5000,00" }` | 204 No Content |  | 0,125
+ | `DELETE /game/1` | DELETE | – | 204 No Content |  | 0,125
+--- FIM TABELA ---
+
+2 Endpoints Relacionados (CRUD com Associação) – 7,0 pontos
+Agora, os endpoints que respeitam os relacionamentos do diagrama ER. São os mais importantes, pois testam a integridade do modelo.
+
+--- TABELA ---
+RELACIONAMENTO | ENDPOINT | MÉTODO | DESCRIÇÃO | JSON NO BODY | ESPERADO | Acertos / Erros | Pontos
+`User → Dev` | `POST /dev` | POST | Dev vinculado ao usuário | `{ "idUsuario": 1, "especialidade": "Unity" }` | 201 Created |  | 1,0
+`User → Empresa` | `POST /empresa` | POST | Empresa vinculada ao usuário | `{ "idUsuario": 2, "nomeEmpresa": "Studio X" }` | 201 Created |  | 1,0
+`User → Noticia` | `GET /user/1/noticias` | GET | Listar notícias do usuário | – | 200 OK (lista) |  | 1,0
+`User → Comunidade` | `GET /user/1/comunidades` | GET | Listar comunidades do usuário | – | 200 OK (lista) |  | 1,0
+`Dev → Game` | `GET /dev/1/games` | GET | Listar Game Jams do dev | – | 200 OK (lista) |  | 1,0
+`Empresa → Game` | `GET /empresa/1/games` | GET | Listar Game Jams da empresa | – | 200 OK (lista) |  | 1,0
+`Game → Dev/Empresa` | `GET /game/1/organizadores` | GET | Obter dev e empresa da Game Jam | – | 200 OK |  | 1,0
+--- FIM TABELA ---
+
+Dicas – Sequência de desenvolvimentoFluxograma de funcionamento
+- Criar a pasta models com as Classes.java.
+- Criar a pasta repositories com as ClassesRepository.java
+- Criar a pasta services com as ClassesService.java
+- Criar a pasta controllers com as ClassesController.java
