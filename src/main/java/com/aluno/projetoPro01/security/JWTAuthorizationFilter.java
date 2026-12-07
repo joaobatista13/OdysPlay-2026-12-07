@@ -16,6 +16,7 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.aluno.projetoPro01.exceptions.ErrorResponse;
+import com.aluno.projetoPro01.models.enums.ProfileEnum;
 
 public class JWTAuthorizationFilter extends OncePerRequestFilter {
 
@@ -42,7 +43,7 @@ public class JWTAuthorizationFilter extends OncePerRequestFilter {
         String header = request.getHeader("Authorization");
 
         if (header != null && header.startsWith("Bearer ")) {
-            String token = header.substring(7); // Remove o prefixo "Bearer "
+            String token = header.substring(7);
 
             try {
                 String username = jwtUtil.getUsernameFromToken(token);
@@ -51,15 +52,26 @@ public class JWTAuthorizationFilter extends OncePerRequestFilter {
                     return;
                 }
                 if (SecurityContextHolder.getContext().getAuthentication() == null) {
-                    UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-                    if (!jwtUtil.validateToken(token, userDetails)) {
+                    UserDetails loaded = userDetailsService.loadUserByUsername(username);
+                    if (!jwtUtil.validateToken(token, loaded)) {
                         rejectToken(response);
                         return;
                     }
+
+                    UserSpringSecurity effectivePrincipal = (UserSpringSecurity) loaded;
+                    ProfileEnum activeProfile = jwtUtil.getActiveProfileFromToken(token);
+                    if (activeProfile != null) {
+                        if (!effectivePrincipal.getAvailableProfiles().contains(activeProfile)) {
+                            rejectToken(response);
+                            return;
+                        }
+                        effectivePrincipal = effectivePrincipal.scopedTo(activeProfile);
+                    }
+
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                        userDetails,
+                        effectivePrincipal,
                         null,
-                        userDetails.getAuthorities()
+                        effectivePrincipal.getAuthorities()
                     );
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authToken);

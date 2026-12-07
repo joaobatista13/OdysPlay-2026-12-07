@@ -1,9 +1,11 @@
 package com.aluno.projetoPro01.controllers;
 
-import com.aluno.projetoPro01.models.Comunidade;
-import com.aluno.projetoPro01.models.Noticia;
-import com.aluno.projetoPro01.models.User;
+import com.aluno.projetoPro01.dto.ComunidadeResponseDTO;
+import com.aluno.projetoPro01.dto.NoticiaResponseDTO;
 import com.aluno.projetoPro01.dto.UserResponseDTO;
+import com.aluno.projetoPro01.models.User;
+import com.aluno.projetoPro01.services.ComunidadeService;
+import com.aluno.projetoPro01.services.NoticiaService;
 import com.aluno.projetoPro01.services.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +24,12 @@ public class UserController {
     @Autowired
     private UserService userService;
 
+    @Autowired
+    private NoticiaService noticiaService;
+
+    @Autowired
+    private ComunidadeService comunidadeService;
+
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN') or principal.id == #id")
     public ResponseEntity<UserResponseDTO> findById(@PathVariable Long id) {
@@ -30,6 +38,7 @@ public class UserController {
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<UserResponseDTO>> findAll() {
         List<UserResponseDTO> list = this.userService.findAll().stream().map(UserResponseDTO::from).toList();
         return ResponseEntity.ok().body(list);
@@ -60,15 +69,19 @@ public class UserController {
 
     @GetMapping("/{id}/noticias")
     @PreAuthorize("hasRole('ADMIN') or principal.id == #id")
-    public ResponseEntity<List<com.aluno.projetoPro01.dto.NoticiaResponseDTO>> findNoticiasByUserId(@PathVariable Long id) {
-        List<com.aluno.projetoPro01.dto.NoticiaResponseDTO> list = this.userService.findNoticiasByUserId(id).stream().map(com.aluno.projetoPro01.dto.NoticiaResponseDTO::from).toList();
+    public ResponseEntity<List<NoticiaResponseDTO>> findNoticiasByUserId(@PathVariable Long id) {
+        List<NoticiaResponseDTO> list = this.userService.findNoticiasByUserId(id).stream()
+                .map(n -> noticiaService.toDto(n, userService.authenticated().getId()))
+                .toList();
         return ResponseEntity.ok().body(list);
     }
 
     @GetMapping("/{id}/comunidades")
     @PreAuthorize("hasRole('ADMIN') or principal.id == #id")
-    public ResponseEntity<List<com.aluno.projetoPro01.dto.ComunidadeResponseDTO>> findComunidadesByUserId(@PathVariable Long id) {
-        List<com.aluno.projetoPro01.dto.ComunidadeResponseDTO> list = this.userService.findComunidadesByUserId(id).stream().map(com.aluno.projetoPro01.dto.ComunidadeResponseDTO::from).toList();
+    public ResponseEntity<List<ComunidadeResponseDTO>> findComunidadesByUserId(@PathVariable Long id) {
+        List<ComunidadeResponseDTO> list = this.userService.findComunidadesByUserId(id).stream()
+                .map(c -> comunidadeService.toDto(c, userService.authenticated().getId()))
+                .toList();
         return ResponseEntity.ok().body(list);
     }
 

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OdysPlay | Recomendados</title>
+  <link rel="stylesheet" href="css/odysplay.css">
+</head>
+<body class="hex-grid-bg">
+  <header id="appHeader"></header>
+
+  <main class="container" style="width: min(920px, 94%);">
+    <div class="page-header">
+      <div>
+        <h1>Conteúdos Recomendados</h1>
+        <p class="muted" style="margin:0;">
+          Ordenados por engajamento real (curtidas e comentários), comunidades que você participa e especialidade Dev.
+        </p>
+      </div>
+    </div>
+
+    <section id="recList">
+      <div class="card">Carregando recomendações...</div>
+    </section>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    let currentSession = null;
+
+    async function loadRecomendados() {
+      const el = document.getElementById('recList');
+      try {
+        const posts = await apiRequest('/noticia/recomendados');
+        if (!Array.isArray(posts) || posts.length === 0) {
+          el.innerHTML = '<div class="empty-state">Nenhuma publicação disponível para recomendar ainda.</div>';
+          return;
+        }
+        el.innerHTML = posts.map(p => renderPostCard(p, currentSession.user.id)).join('');
+        bindPostCardActions(el, { onLiked: loadRecomendados });
+      } catch (err) {
+        el.innerHTML = `<div class="msg error">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    (async () => {
+      currentSession = await initAppShell('recomendados');
+      if (!currentSession) return;
+      await loadRecomendados();
+    })();
+  </script>
+</body>
+</html>

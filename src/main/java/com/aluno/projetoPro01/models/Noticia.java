@@ -50,6 +50,11 @@ public class Noticia {
     @NotNull(groups = CreateNoticia.class)
     private String categoria;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_comunidade", nullable = true)
+    @JsonIgnoreProperties({"user"})
+    private Comunidade comunidade;
+
     @JsonProperty("idUsuario")
     public Long getIdUsuario() {
         return user != null ? user.getId() : null;
@@ -60,6 +65,21 @@ public class Noticia {
         if (idUsuario != null) {
             this.user = new User();
             this.user.setId(idUsuario);
+        }
+    }
+
+    @JsonProperty("idComunidade")
+    public Long getIdComunidade() {
+        return comunidade != null ? comunidade.getId() : null;
+    }
+
+    @JsonProperty("idComunidade")
+    public void setIdComunidade(Long idComunidade) {
+        if (idComunidade != null) {
+            this.comunidade = new Comunidade();
+            this.comunidade.setId(idComunidade);
+        } else {
+            this.comunidade = null;
         }
     }
 }

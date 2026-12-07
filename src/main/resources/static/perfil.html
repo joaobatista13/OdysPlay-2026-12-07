@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OdysPlay | Perfil</title>
+  <link rel="stylesheet" href="css/odysplay.css">
+</head>
+<body class="hex-grid-bg">
+  <header id="appHeader"></header>
+
+  <main class="container">
+    <div id="profileHeader" class="card card-gold" style="margin-bottom: 20px;">Carregando perfil...</div>
+
+    <div id="profileContent"></div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    const viewUserId = new URLSearchParams(window.location.search).get('id');
+    let currentSession = null;
+
+    function isViewingSelf() {
+      return !viewUserId || Number(viewUserId) === Number(currentSession.user.id);
+    }
+
+    function bindProfileFormToggle(toggleButtonId, formId, cancelButtonId, messageId) {
+      const toggleButton = document.getElementById(toggleButtonId);
+      const form = document.getElementById(formId);
+      if (!toggleButton || !form) return;
+
+      toggleButton.setAttribute('aria-expanded', 'false');
+      toggleButton.addEventListener('click', () => {
+        const isOpen = !form.classList.toggle('hidden');
+        toggleButton.setAttribute('aria-expanded', String(isOpen));
+      });
+
+      const cancelButton = document.getElementById(cancelButtonId);
+      if (cancelButton) {
+        cancelButton.addEventListener('click', () => {
+          form.reset();
+          form.classList.add('hidden');
+          toggleButton.setAttribute('aria-expanded', 'false');
+          if (messageId) showMessageBox(messageId, '', 'info');
+        });
+      }
+    }
+
+    async function renderSelfProfile() {
+      currentSession = await fetchSession(true);
+      const u = currentSession.user;
+      const dev = currentSession.dev;
+      const emp = currentSession.empresa;
+      const active = currentSession.activeProfile;
+      const available = currentSession.availableProfiles || ['USER'];
+
+      document.getElementById('profileHeader').innerHTML = `
+        <div class="between">
+          <div>
+            <span class="badge badge-gold">Perfil Ativo: ${escapeHtml(profileLabel(active))}</span>
+            <h1 style="margin: 8px 0 4px; color: var(--gold);">${escapeHtml(u.nome)}</h1>
+            <p class="muted" style="margin:0;">@${escapeHtml(u.username)} · ${escapeHtml(u.email)}</p>
+            <p style="margin: 8px 0 0;">${escapeHtml(u.biografia || 'Sem biografia cadastrada.')}</p>
+          </div>
+          <div>
+            <div class="muted" style="font-size:0.85rem; margin-bottom:6px;">Alternar Múltiplos Perfis:</div>
+            <div class="row">
+              ${available.map(p => `
+                <button type="button" class="${p === active ? 'active-tab' : 'secondary'} sm js-switch-profile" data-p="${p}">
+                  ${escapeHtml(profileLabel(p))}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.querySelectorAll('.js-switch-profile').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (btn.dataset.p === active) return;
+          await switchProfile(btn.dataset.p);
+          window.location.reload();
+        });
+      });
+
+      const [myPosts, myComs] = await Promise.all([
+        apiRequest(`/user/${u.id}/noticias`),
+        apiRequest('/comunidade/minhas')
+      ]);
+
+      let devSectionHtml = '';
+      if (dev) {
+        const [projetos, inscricoes, candidaturas] = await Promise.all([
+          apiRequest(`/dev/${dev.id}/projetos`),
+          apiRequest('/dev/me/inscricoes'),
+          apiRequest('/dev/me/candidaturas')
+        ]);
+        devSectionHtml = `
+          <article class="card card-gold" style="margin-bottom: 20px;">
+            <div class="between">
+              <h2 style="color: var(--cyan); margin:0;">Perfil Dev (Desenvolvedor)</h2>
+              <span class="badge badge-cyan">${escapeHtml(dev.status)}</span>
+            </div>
+            <p class="muted">Especialidade: <strong>${escapeHtml(dev.especialidade)}</strong> · Nascimento: ${formatDate(dev.dataNascimento)}
+              ${normalizeExternalUrl(dev.githubUrl) ? ` · <a href="${escapeHtml(normalizeExternalUrl(dev.githubUrl))}" target="_blank" rel="noopener">GitHub</a>` : ''}</p>
+            <p>${escapeHtml(dev.biografia || '')}</p>
+
+            <div class="between" style="margin:10px 0;">
+              <strong>Informações do perfil Dev</strong>
+              <button type="button" id="toggleEditDevFormBtn" class="secondary sm">Editar perfil Dev</button>
+            </div>
+            <form id="editDevForm" class="hidden" style="margin-top:10px;">
+              <div class="grid-3">
+                <div class="field"><label for="edDevEsp">Especialidade</label><input id="edDevEsp" value="${escapeHtml(dev.especialidade)}" required></div>
+                <div class="field"><label for="edDevStatus">Status</label>
+                  <select id="edDevStatus">
+                    ${['DISPONIVEL', 'FREELANCER', 'CONTRATADO'].map(s => `<option value="${s}" ${dev.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="field"><label for="edDevGit">GitHub</label><input id="edDevGit" value="${escapeHtml(dev.githubUrl || '')}"></div>
+              </div>
+              <div class="field"><label for="edDevBio">Biografia Dev</label><textarea id="edDevBio">${escapeHtml(dev.biografia || '')}</textarea></div>
+              <div class="row">
+                <button type="submit" class="cyan sm">Salvar Perfil Dev</button>
+                <button type="button" id="cancelEditDevFormBtn" class="secondary sm">Cancelar</button>
+              </div>
+            </form>
+
+            <hr class="divider">
+            <div class="between">
+              <h3 style="margin:0;">Meus Projetos</h3>
+              ${active === 'DEV' ? '<button type="button" id="toggleProjBtn" class="sm">+ Novo Projeto</button>' : '<span class="muted" style="font-size:0.84rem;">Ative o perfil Dev para criar novos projetos</span>'}
+            </div>
+            <form id="newProjForm" class="hidden" style="margin-top:12px;">
+              <div class="grid-2">
+                <div class="field"><label for="projNome">Nome do jogo *</label><input id="projNome" required></div>
+                <div class="field"><label for="projGen">Gêneros *</label><input id="projGen" required placeholder="RPG, Roguelike, Puzzle"></div>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label for="projTags"># relacionadas</label><input id="projTags" placeholder="#indie #pixelart"></div>
+                <div class="field"><label for="projLink">Link (Steam / Itch.io / GitHub)</label><input id="projLink"></div>
+              </div>
+              <div class="field"><label for="projSinopse">Sinopse *</label><textarea id="projSinopse" required></textarea></div>
+              <div class="row">
+                <button type="submit">Publicar Projeto</button>
+                <button type="button" id="cancelProjFormBtn" class="secondary">Cancelar</button>
+              </div>
+            </form>
+            <div id="projFormMsg" class="hidden"></div>
+            <div style="margin-top: 10px;">
+              ${projetos.length === 0 ? '<p class="muted">Nenhum projeto divulgado ainda.</p>' : projetos.map(pr => `
+                <div class="comment-item">
+                  <div class="between">
+                    <strong>${escapeHtml(pr.nomeJogo)}</strong>
+                    <div class="row">
+                      <span class="badge badge-cyan">${escapeHtml(pr.generos)}</span>
+                      ${active === 'DEV' ? `<button type="button" class="danger sm js-del-proj" data-pid="${pr.id}">Remover</button>` : ''}
+                    </div>
+                  </div>
+                  <p class="muted" style="margin:4px 0;">${escapeHtml(pr.sinopse)}</p>
+                  ${pr.tags ? `<span class="badge badge-gold">${escapeHtml(pr.tags)}</span>` : ''}
+                  ${normalizeExternalUrl(pr.linkProjeto) ? ` <a href="${escapeHtml(normalizeExternalUrl(pr.linkProjeto))}" target="_blank" rel="noopener" style="margin-left:8px;">Abrir link</a>` : ''}
+                </div>
+              `).join('')}
+            </div>
+
+            <hr class="divider">
+            <div class="grid-2">
+              <div>
+                <h3>Game Jams Inscritas (${inscricoes.length})</h3>
+                ${inscricoes.length === 0 ? '<p class="muted">Nenhuma inscrição.</p>' : inscricoes.map(i => `
+                  <div class="comment-item">
+                    <a href="gamejam.html?id=${i.idGame}"><strong>${escapeHtml(i.nomeGameJam)}</strong></a>
+                    <div class="muted">${escapeHtml(i.status)} · ${formatDateTime(i.dataInscricao)}</div>
+                  </div>
+                `).join('')}
+              </div>
+              <div>
+                <h3>Minhas Candidaturas (${candidaturas.length})</h3>
+                ${candidaturas.length === 0 ? '<p class="muted">Nenhuma candidatura.</p>' : candidaturas.map(c => `
+                  <div class="comment-item">
+                    <strong>${escapeHtml(c.tituloOferta)}</strong> (${escapeHtml(c.nomeEmpresa)})
+                    <div><span class="badge badge-green">${escapeHtml(c.status)}</span></div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </article>
+        `;
+      } else {
+        devSectionHtml = `
+          <article class="card" style="margin-bottom: 20px;">
+            <h2 style="color: var(--cyan);">Ativar Perfil Complementar: Dev</h2>
+            <p class="muted">Você ainda não possui um perfil de Desenvolvedor vinculado a esta conta.</p>
+            <button type="button" id="toggleActivateDevFormBtn" class="cyan">+ Criar Perfil Dev</button>
+            <form id="activateDevForm" class="hidden">
+              <div class="grid-3">
+                <div class="field"><label for="actDevEsp">Especialidade *</label><input id="actDevEsp" required placeholder="Ex: Godot, Arte 2D"></div>
+                <div class="field"><label for="actDevNasc">Data de nascimento *</label><input id="actDevNasc" type="date" required></div>
+                <div class="field"><label for="actDevGit">GitHub</label><input id="actDevGit"></div>
+              </div>
+              <div class="row">
+                <button type="submit" class="cyan">Criar Perfil Dev</button>
+                <button type="button" id="cancelActivateDevFormBtn" class="secondary">Cancelar</button>
+              </div>
+            </form>
+          </article>
+        `;
+      }
+
+      let empresaSectionHtml = '';
+      if (emp) {
+        const [empJams, empOfertas] = await Promise.all([
+          apiRequest(`/empresa/${emp.id}/games`),
+          apiRequest(`/empresa/${emp.id}/ofertas`)
+        ]);
+        empresaSectionHtml = `
+          <article class="card card-gold" style="margin-bottom: 20px;">
+            <div class="between">
+              <h2 style="color: var(--gold); margin:0;">Perfil Empresa: ${escapeHtml(emp.nomeEmpresa)}</h2>
+              <span class="badge badge-gold">${escapeHtml(emp.setor || '')}</span>
+            </div>
+            <p class="muted">CNPJ: ${escapeHtml(emp.cnpj || '—')}
+              ${normalizeExternalUrl(emp.websiteUrl) ? ` · <a href="${escapeHtml(normalizeExternalUrl(emp.websiteUrl))}" target="_blank" rel="noopener">${escapeHtml(emp.websiteUrl)}</a>` : ''}</p>
+            <p>${escapeHtml(emp.descricao || '')}</p>
+
+            <div class="between" style="margin:10px 0;">
+              <strong>Informações da empresa</strong>
+              <button type="button" id="toggleEditEmpFormBtn" class="secondary sm">Editar empresa</button>
+            </div>
+            <form id="editEmpForm" class="hidden" style="margin-top:10px;">
+              <div class="grid-3">
+                <div class="field"><label for="edEmpNome">Nome da Empresa</label><input id="edEmpNome" value="${escapeHtml(emp.nomeEmpresa)}" required></div>
+                <div class="field"><label for="edEmpSetor">Setor</label><input id="edEmpSetor" value="${escapeHtml(emp.setor || '')}" required></div>
+                <div class="field"><label for="edEmpSite">Website</label><input id="edEmpSite" value="${escapeHtml(emp.websiteUrl || '')}"></div>
+              </div>
+              <div class="field"><label for="edEmpDesc">Descrição</label><textarea id="edEmpDesc">${escapeHtml(emp.descricao || '')}</textarea></div>
+              <div class="row">
+                <button type="submit" class="sm">Salvar Dados da Empresa</button>
+                <button type="button" id="cancelEditEmpFormBtn" class="secondary sm">Cancelar</button>
+              </div>
+            </form>
+
+            <hr class="divider">
+            <div class="grid-2">
+              <div>
+                <div class="between">
+                  <h3>Game Jams Organizadas (${empJams.length})</h3>
+                  ${active === 'EMPRESA' ? '<button type="button" id="toggleProfileJamFormBtn" class="sm">+ Nova Game Jam</button>' : ''}
+                </div>
+                ${active === 'EMPRESA' ? `
+                  <form id="profileJamForm" class="hidden">
+                    <div class="field"><label for="profileJamNome">Nome da Game Jam *</label><input id="profileJamNome" required maxlength="100"></div>
+                    <div class="field"><label for="profileJamTema">Tema *</label><input id="profileJamTema" required maxlength="100"></div>
+                    <div class="grid-2">
+                      <div class="field"><label for="profileJamLimite">Prazo de inscrição</label><input id="profileJamLimite" type="date"></div>
+                      <div class="field"><label for="profileJamResultado">Data dos vencedores</label><input id="profileJamResultado" type="date"></div>
+                    </div>
+                    <div class="grid-2">
+                      <div class="field"><label for="profileJamMax">Máx. participantes</label><input id="profileJamMax" type="number" min="1"></div>
+                      <div class="field"><label for="profileJamPremios">Premiações</label><input id="profileJamPremios" maxlength="255"></div>
+                    </div>
+                    <div class="field"><label for="profileJamDesc">Descrição *</label><textarea id="profileJamDesc" required></textarea></div>
+                    <div class="field"><label for="profileJamRegras">Regras *</label><textarea id="profileJamRegras" required></textarea></div>
+                    <div class="row">
+                      <button type="submit" class="sm">Publicar Game Jam</button>
+                      <button type="button" id="cancelProfileJamFormBtn" class="secondary sm">Cancelar</button>
+                    </div>
+                  </form>
+                  <div id="profileJamFormMsg" class="hidden"></div>
+                ` : ''}
+                ${empJams.length === 0 ? '<p class="muted">Nenhuma Game Jam organizada.</p>' : empJams.map(g => `
+                  <div class="comment-item">
+                    <a href="gamejam.html?id=${g.id}"><strong>${escapeHtml(g.nomeGameJam)}</strong></a>
+                    <div class="muted">${escapeHtml(g.tema)} · ${Number(g.inscritosCount || 0)} inscritos</div>
+                  </div>
+                `).join('')}
+              </div>
+              <div>
+                <div class="between">
+                  <h3>Ofertas Publicadas (${empOfertas.length})</h3>
+                  ${active === 'EMPRESA' ? '<button type="button" id="toggleProfileJobFormBtn" class="sm">+ Publicar Vaga</button>' : ''}
+                </div>
+                ${active === 'EMPRESA' ? `
+                  <form id="profileJobForm" class="hidden">
+                    <div class="field"><label for="profileJobTitulo">Título da vaga *</label><input id="profileJobTitulo" required maxlength="120"></div>
+                    <div class="field"><label for="profileJobSalario">Faixa salarial</label><input id="profileJobSalario" maxlength="80"></div>
+                    <div class="grid-2">
+                      <div class="field"><label for="profileJobContrato">Tipo de contrato *</label>
+                        <select id="profileJobContrato" required>
+                          <option value="CLT">CLT</option>
+                          <option value="PJ">PJ</option>
+                          <option value="Freelance">Freelance</option>
+                          <option value="Estágio">Estágio</option>
+                        </select>
+                      </div>
+                      <div class="field"><label for="profileJobModalidade">Modalidade *</label>
+                        <select id="profileJobModalidade" required>
+                          <option value="Remoto">Remoto</option>
+                          <option value="Híbrido">Híbrido</option>
+                          <option value="Presencial">Presencial</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="field"><label for="profileJobNivel">Nível *</label>
+                      <select id="profileJobNivel" required>
+                        <option value="Júnior">Júnior</option>
+                        <option value="Pleno">Pleno</option>
+                        <option value="Sênior">Sênior</option>
+                      </select>
+                    </div>
+                    <div class="field"><label for="profileJobDesc">Descrição da vaga *</label><textarea id="profileJobDesc" required></textarea></div>
+                    <div class="field"><label for="profileJobReq">Requisitos</label><textarea id="profileJobReq"></textarea></div>
+                    <div class="row">
+                      <button type="submit" class="sm">Publicar Vaga</button>
+                      <button type="button" id="cancelProfileJobFormBtn" class="secondary sm">Cancelar</button>
+                    </div>
+                  </form>
+                  <div id="profileJobFormMsg" class="hidden"></div>
+                ` : ''}
+                ${empOfertas.length === 0 ? '<p class="muted">Nenhuma oferta publicada.</p>' : empOfertas.map(o => `
+                  <div class="comment-item">
+                    <a href="ofertas.html"><strong>${escapeHtml(o.titulo)}</strong></a>
+                    <div class="muted">${escapeHtml(o.nivel)} · ${Number(o.candidaturasCount || 0)} candidatos</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </article>
+        `;
+      } else {
+        empresaSectionHtml = `
+          <article class="card" style="margin-bottom: 20px;">
+            <h2 style="color: var(--gold);">Ativar Perfil Complementar: Empresa</h2>
+            <p class="muted">Vincule um estúdio ou empresa a esta conta para organizar Game Jams e publicar vagas.</p>
+            <button type="button" id="toggleActivateEmpFormBtn">+ Criar Perfil Empresa</button>
+            <form id="activateEmpForm" class="hidden">
+              <div class="grid-3">
+                <div class="field"><label for="actEmpNome">Nome da Empresa *</label><input id="actEmpNome" required></div>
+                <div class="field"><label for="actEmpCnpj">CNPJ *</label><input id="actEmpCnpj" required placeholder="00.000.000/0001-00"></div>
+                <div class="field"><label for="actEmpSetor">Setor *</label><input id="actEmpSetor" required placeholder="Ex: Indie Studio"></div>
+              </div>
+              <div class="row">
+                <button type="submit">Criar Perfil Empresa</button>
+                <button type="button" id="cancelActivateEmpFormBtn" class="secondary">Cancelar</button>
+              </div>
+            </form>
+          </article>
+        `;
+      }
+
+      document.getElementById('profileContent').innerHTML = `
+        <article class="card" style="margin-bottom: 20px;">
+          <div class="between">
+            <h2 style="color: var(--gold);">Informações da Conta</h2>
+            <button type="button" id="toggleEditUserFormBtn" class="secondary sm">Editar perfil</button>
+          </div>
+          <form id="editUserForm" class="hidden">
+            <div class="grid-3">
+              <div class="field"><label for="edNome">Nome</label><input id="edNome" value="${escapeHtml(u.nome)}" required></div>
+              <div class="field"><label for="edUsername">Username</label><input id="edUsername" value="${escapeHtml(u.username)}" required></div>
+              <div class="field"><label for="edEmail">E-mail</label><input id="edEmail" type="email" value="${escapeHtml(u.email)}" required></div>
+            </div>
+            <div class="field"><label for="edBio">Biografia</label><textarea id="edBio">${escapeHtml(u.biografia || '')}</textarea></div>
+            <div class="row">
+              <button type="submit">Salvar Alterações</button>
+              <button type="button" id="cancelEditUserFormBtn" class="secondary">Cancelar</button>
+            </div>
+          </form>
+          <div id="editUserMsg" class="hidden"></div>
+        </article>
+
+        ${devSectionHtml}
+        ${empresaSectionHtml}
+
+        <div class="grid-2">
+          <article class="card">
+            <h3>Minhas Publicações (${myPosts.length})</h3>
+            ${myPosts.length === 0 ? '<p class="muted">Nenhuma publicação criada.</p>' : myPosts.map(p => `
+              <div class="comment-item">
+                <a href="post.html?id=${p.id}"><strong>${escapeHtml(p.titulo)}</strong></a>
+                <div class="muted">${escapeHtml(p.categoria)} · ${formatDateTime(p.dataPublicacao)}</div>
+              </div>
+            `).join('')}
+          </article>
+          <article class="card">
+            <h3>Comunidades que Participo (${myComs.length})</h3>
+            ${myComs.length === 0 ? '<p class="muted">Nenhuma comunidade ainda.</p>' : myComs.map(c => `
+              <div class="comment-item">
+                <a href="comunidade.html?id=${c.id}"><strong>${escapeHtml(c.nome)}</strong></a>
+                <div class="muted">${escapeHtml(c.topicoPrincipal)} · ${Number(c.membrosCount || 0)} membros</div>
+              </div>
+            `).join('')}
+          </article>
+        </div>
+      `;
+
+      bindProfileFormToggle('toggleEditUserFormBtn', 'editUserForm', 'cancelEditUserFormBtn', 'editUserMsg');
+      bindProfileFormToggle('toggleEditDevFormBtn', 'editDevForm', 'cancelEditDevFormBtn');
+      bindProfileFormToggle('toggleEditEmpFormBtn', 'editEmpForm', 'cancelEditEmpFormBtn');
+      bindProfileFormToggle('toggleProjBtn', 'newProjForm', 'cancelProjFormBtn', 'projFormMsg');
+      bindProfileFormToggle('toggleProfileJamFormBtn', 'profileJamForm', 'cancelProfileJamFormBtn', 'profileJamFormMsg');
+      bindProfileFormToggle('toggleProfileJobFormBtn', 'profileJobForm', 'cancelProfileJobFormBtn', 'profileJobFormMsg');
+      bindProfileFormToggle('toggleActivateDevFormBtn', 'activateDevForm', 'cancelActivateDevFormBtn');
+      bindProfileFormToggle('toggleActivateEmpFormBtn', 'activateEmpForm', 'cancelActivateEmpFormBtn');
+
+      document.getElementById('editUserForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const newUsername = document.getElementById('edUsername').value.trim();
+        const usernameChanged = newUsername !== u.username;
+        try {
+          await apiRequest(`/user/${u.id}`, {
+            method: 'PUT',
+            body: JSON.stringify({
+              nome: document.getElementById('edNome').value.trim(),
+              username: newUsername,
+              email: document.getElementById('edEmail').value.trim(),
+              biografia: document.getElementById('edBio').value.trim()
+            })
+          });
+          if (usernameChanged) {
+            clearAuth();
+            alert('Username alterado com sucesso! Faça login novamente com o novo username.');
+            window.location.href = 'login.html';
+            return;
+          }
+          showMessageBox('editUserMsg', 'Dados atualizados com sucesso!', 'success');
+          await renderSelfProfile();
+        } catch (err) {
+          showMessageBox('editUserMsg', err.message, 'error');
+        }
+      });
+
+      const editDevForm = document.getElementById('editDevForm');
+      if (editDevForm) {
+        editDevForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          try {
+            await apiRequest(`/dev/${dev.id}`, {
+              method: 'PUT',
+              body: JSON.stringify({
+                especialidade: document.getElementById('edDevEsp').value.trim(),
+                status: document.getElementById('edDevStatus').value,
+                githubUrl: document.getElementById('edDevGit').value.trim(),
+                biografia: document.getElementById('edDevBio').value.trim()
+              })
+            });
+            await renderSelfProfile();
+          } catch (err) {
+            alert(err.message || 'Erro ao atualizar perfil Dev.');
+          }
+        });
+      }
+
+      const newProjForm = document.getElementById('newProjForm');
+      if (newProjForm) {
+        newProjForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          try {
+            await apiRequest('/projeto', {
+              method: 'POST',
+              body: JSON.stringify({
+                nomeJogo: document.getElementById('projNome').value.trim(),
+                generos: document.getElementById('projGen').value.trim(),
+                tags: document.getElementById('projTags').value.trim(),
+                linkProjeto: document.getElementById('projLink').value.trim(),
+                sinopse: document.getElementById('projSinopse').value.trim()
+              })
+            });
+            await renderSelfProfile();
+          } catch (err) {
+            alert(err.message || 'Erro ao publicar projeto.');
+          }
+        });
+      }
+
+      document.querySelectorAll('.js-del-proj').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!confirm('Deseja remover este projeto?')) return;
+          try {
+            await apiRequest(`/projeto/${btn.dataset.pid}`, { method: 'DELETE' });
+            await renderSelfProfile();
+          } catch (err) {
+            alert(err.message || 'Erro ao remover projeto.');
+          }
+        });
+      });
+
+      const activateDevForm = document.getElementById('activateDevForm');
+      if (activateDevForm) {
+        activateDevForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          try {
+            await apiRequest('/dev', {
+              method: 'POST',
+              body: JSON.stringify({
+                idUsuario: u.id,
+                especialidade: document.getElementById('actDevEsp').value.trim(),
+                dataNascimento: document.getElementById('actDevNasc').value,
+                githubUrl: document.getElementById('actDevGit').value.trim()
+              })
+            });
+            await switchProfile('DEV');
+            window.location.reload();
+          } catch (err) {
+            alert(err.message);
+          }
+        });
+      }
+
+      const editEmpForm = document.getElementById('editEmpForm');
+      if (editEmpForm) {
+        editEmpForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          try {
+            await apiRequest(`/empresa/${emp.id}`, {
+              method: 'PUT',
+              body: JSON.stringify({
+                nomeEmpresa: document.getElementById('edEmpNome').value.trim(),
+                setor: document.getElementById('edEmpSetor').value.trim(),
+                websiteUrl: document.getElementById('edEmpSite').value.trim(),
+                descricao: document.getElementById('edEmpDesc').value.trim()
+              })
+            });
+            await renderSelfProfile();
+          } catch (err) {
+            alert(err.message || 'Erro ao atualizar perfil Empresa.');
+          }
+        });
+      }
+
+      const profileJamForm = document.getElementById('profileJamForm');
+      if (profileJamForm) {
+        profileJamForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const maxValue = document.getElementById('profileJamMax').value;
+          const submitButton = profileJamForm.querySelector('[type="submit"]');
+          submitButton.disabled = true;
+          try {
+            await apiRequest('/game', {
+              method: 'POST',
+              body: JSON.stringify({
+                nomeGameJam: document.getElementById('profileJamNome').value.trim(),
+                tema: document.getElementById('profileJamTema').value.trim(),
+                dataLimiteInscricao: document.getElementById('profileJamLimite').value || null,
+                dataResultado: document.getElementById('profileJamResultado').value || null,
+                maxParticipantes: maxValue ? Number(maxValue) : null,
+                premios: document.getElementById('profileJamPremios').value.trim(),
+                descricaoGameJam: document.getElementById('profileJamDesc').value.trim(),
+                regras: document.getElementById('profileJamRegras').value.trim()
+              })
+            });
+            await renderSelfProfile();
+            showMessageBox('profileJamFormMsg', 'Game Jam publicada com sucesso.', 'success');
+          } catch (err) {
+            showMessageBox('profileJamFormMsg', err.message || 'Erro ao publicar Game Jam.', 'error');
+          } finally {
+            submitButton.disabled = false;
+          }
+        });
+      }
+
+      const profileJobForm = document.getElementById('profileJobForm');
+      if (profileJobForm) {
+        profileJobForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const submitButton = profileJobForm.querySelector('[type="submit"]');
+          submitButton.disabled = true;
+          try {
+            await apiRequest('/oferta', {
+              method: 'POST',
+              body: JSON.stringify({
+                titulo: document.getElementById('profileJobTitulo').value.trim(),
+                salario: document.getElementById('profileJobSalario').value.trim(),
+                tipoContrato: document.getElementById('profileJobContrato').value,
+                modalidade: document.getElementById('profileJobModalidade').value,
+                nivel: document.getElementById('profileJobNivel').value,
+                descricao: document.getElementById('profileJobDesc').value.trim(),
+                requisitos: document.getElementById('profileJobReq').value.trim()
+              })
+            });
+            await renderSelfProfile();
+            showMessageBox('profileJobFormMsg', 'Vaga publicada com sucesso.', 'success');
+          } catch (err) {
+            showMessageBox('profileJobFormMsg', err.message || 'Erro ao publicar vaga.', 'error');
+          } finally {
+            submitButton.disabled = false;
+          }
+        });
+      }
+
+      const activateEmpForm = document.getElementById('activateEmpForm');
+      if (activateEmpForm) {
+        activateEmpForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          try {
+            await apiRequest('/empresa', {
+              method: 'POST',
+              body: JSON.stringify({
+                idUsuario: u.id,
+                nomeEmpresa: document.getElementById('actEmpNome').value.trim(),
+                cnpj: document.getElementById('actEmpCnpj').value.trim(),
+                setor: document.getElementById('actEmpSetor').value.trim()
+              })
+            });
+            await switchProfile('EMPRESA');
+            window.location.reload();
+          } catch (err) {
+            alert(err.message);
+          }
+        });
+      }
+    }
+
+    async function renderPublicProfile(userId) {
+      try {
+        const p = await apiRequest(`/perfil/${userId}`);
+        document.getElementById('profileHeader').innerHTML = `
+          <div class="row" style="margin-bottom:8px;">
+            ${(p.availableProfiles || []).map(r => `<span class="badge badge-gold">${escapeHtml(profileLabel(r))}</span>`).join('')}
+          </div>
+          <h1 style="margin: 6px 0 4px; color: var(--gold);">${escapeHtml(p.nome)}</h1>
+          <p class="muted" style="margin:0;">@${escapeHtml(p.username)}</p>
+          <p style="margin: 10px 0 0;">${escapeHtml(p.biografia || 'Sem biografia.')}</p>
+        `;
+
+        document.getElementById('profileContent').innerHTML = `
+          ${p.dev ? `
+            <article class="card" style="margin-bottom:18px;">
+              <h2 style="color:var(--cyan);">Perfil Dev</h2>
+              <p class="muted">Especialidade: <strong>${escapeHtml(p.dev.especialidade)}</strong> · Status: ${escapeHtml(p.dev.status)}
+                ${normalizeExternalUrl(p.dev.githubUrl) ? ` · <a href="${escapeHtml(normalizeExternalUrl(p.dev.githubUrl))}" target="_blank" rel="noopener">GitHub</a>` : ''}</p>
+              ${p.dev.biografia ? `<p>${escapeHtml(p.dev.biografia)}</p>` : ''}
+              ${(p.projetos || []).length ? p.projetos.map(pr => `
+                <div class="comment-item"><strong>${escapeHtml(pr.nomeJogo)}</strong> (${escapeHtml(pr.generos)})<p class="muted">${escapeHtml(pr.sinopse)}</p></div>
+              `).join('') : '<p class="muted">Nenhum projeto público.</p>'}
+            </article>
+          ` : ''}
+          ${p.empresa ? `
+            <article class="card" style="margin-bottom:18px;">
+              <h2 style="color:var(--gold);">Estúdio / Empresa: ${escapeHtml(p.empresa.nomeEmpresa)}</h2>
+              <p class="muted">Setor: ${escapeHtml(p.empresa.setor || '')}
+                ${normalizeExternalUrl(p.empresa.websiteUrl) ? ` · <a href="${escapeHtml(normalizeExternalUrl(p.empresa.websiteUrl))}" target="_blank" rel="noopener">${escapeHtml(p.empresa.websiteUrl)}</a>` : ''}</p>
+              <p>${escapeHtml(p.empresa.descricao || '')}</p>
+            </article>
+          ` : ''}
+          <div class="grid-2">
+            <article class="card">
+              <h3>Publicações (${(p.publicacoes || []).length})</h3>
+              ${(p.publicacoes || []).map(post => `
+                <div class="comment-item"><a href="post.html?id=${post.id}"><strong>${escapeHtml(post.titulo)}</strong></a> <span class="muted">${formatDateTime(post.dataPublicacao)}</span></div>
+              `).join('') || '<p class="muted">Nenhuma publicação.</p>'}
+            </article>
+            <article class="card">
+              <h3>Comunidades (${(p.comunidades || []).length})</h3>
+              ${(p.comunidades || []).map(c => `
+                <div class="comment-item"><a href="comunidade.html?id=${c.id}"><strong>${escapeHtml(c.nome)}</strong></a></div>
+              `).join('') || '<p class="muted">Nenhuma comunidade.</p>'}
+            </article>
+          </div>
+        `;
+      } catch (err) {
+        document.getElementById('profileHeader').innerHTML = `<div class="msg error">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    (async () => {
+      currentSession = await initAppShell('perfil');
+      if (!currentSession) return;
+      if (isViewingSelf()) {
+        await renderSelfProfile();
+      } else {
+        await renderPublicProfile(viewUserId);
+      }
+    })();
+  </script>
+</body>
+</html>

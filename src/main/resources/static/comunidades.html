@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OdysPlay | Comunidades</title>
+  <link rel="stylesheet" href="css/odysplay.css">
+</head>
+<body class="hex-grid-bg">
+  <header id="appHeader"></header>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Comunidades OdysPlay</h1>
+        <p class="muted" style="margin:0;">Encontre grupos por gênero, engine, franquia ou crie uma nova comunidade.</p>
+      </div>
+      <div class="row">
+        <input id="comSearch" type="search" placeholder="Buscar por nome ou tópico..." style="width: 240px;">
+        <button type="button" id="comSearchBtn" class="secondary">Filtrar</button>
+        <button type="button" id="toggleComFormBtn">+ Comunidade</button>
+      </div>
+    </div>
+
+    <article id="createComCard" class="card card-gold hidden" style="margin-bottom: 20px;">
+      <h2 style="color: var(--gold);">Criar Nova Comunidade</h2>
+      <form id="createComForm">
+        <div class="grid-2">
+          <div class="field"><label for="comNome">Nome *</label><input id="comNome" required maxlength="100"></div>
+          <div class="field"><label for="comTopico">Tópico principal *</label><input id="comTopico" required maxlength="50" placeholder="Ex: RPG Indie, Unity, Pixel Art"></div>
+        </div>
+        <div class="field"><label for="comDesc">Descrição resumida *</label><input id="comDesc" required maxlength="255"></div>
+        <div class="field"><label for="comRegras">Regras da comunidade</label><textarea id="comRegras" placeholder="Regras de convivência e moderação..."></textarea></div>
+        <div class="row">
+          <button type="submit">Confirmar e Criar</button>
+          <button type="button" id="cancelComBtn" class="secondary">Cancelar</button>
+        </div>
+      </form>
+      <div id="comMsg" class="hidden"></div>
+    </article>
+
+    <section id="comunidadesGrid" class="grid-2">
+      <div class="card">Carregando comunidades...</div>
+    </section>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    let currentSession = null;
+
+    async function loadComunidades() {
+      const grid = document.getElementById('comunidadesGrid');
+      const q = document.getElementById('comSearch').value.trim();
+      const url = q ? `/comunidade?q=${encodeURIComponent(q)}` : '/comunidade';
+      try {
+        const list = await apiRequest(url);
+        if (!Array.isArray(list) || list.length === 0) {
+          grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">Nenhuma comunidade encontrada.</div>';
+          return;
+        }
+        grid.innerHTML = list.map(c => `
+          <article class="card">
+            <div class="between">
+              <span class="badge badge-cyan">${escapeHtml(c.topicoPrincipal)}</span>
+              ${c.membro ? '<span class="badge badge-green">Participando</span>' : ''}
+            </div>
+            <h3 style="margin: 10px 0 6px; color: var(--gold);">${escapeHtml(c.nome)}</h3>
+            <p class="muted" style="margin: 0 0 12px;">${escapeHtml(c.descricao)}</p>
+            <div class="between" style="padding-top:10px; border-top:1px solid var(--border-metallic);">
+              <span class="muted" style="font-size:0.85rem;">${Number(c.membrosCount || 0)} membro(s)</span>
+              <a href="comunidade.html?id=${c.id}" class="btn secondary sm">Ver Detalhes</a>
+            </div>
+          </article>
+        `).join('');
+      } catch (err) {
+        grid.innerHTML = `<div class="msg error" style="grid-column:1/-1;">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    (async () => {
+      currentSession = await initAppShell('comunidades');
+      if (!currentSession) return;
+      await loadComunidades();
+
+      document.getElementById('comSearchBtn').addEventListener('click', loadComunidades);
+      document.getElementById('comSearch').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); loadComunidades(); }
+      });
+
+      document.getElementById('toggleComFormBtn').addEventListener('click', () => {
+        document.getElementById('createComCard').classList.toggle('hidden');
+      });
+      document.getElementById('cancelComBtn').addEventListener('click', () => {
+        document.getElementById('createComCard').classList.add('hidden');
+      });
+
+      document.getElementById('createComForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          const created = await apiRequest('/comunidade', {
+            method: 'POST',
+            body: JSON.stringify({
+              nome: document.getElementById('comNome').value.trim(),
+              topicoPrincipal: document.getElementById('comTopico').value.trim(),
+              descricao: document.getElementById('comDesc').value.trim(),
+              regras: document.getElementById('comRegras').value.trim()
+            })
+          });
+          window.location.href = `comunidade.html?id=${created.id}`;
+        } catch (err) {
+          showMessageBox('comMsg', err.message, 'error');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

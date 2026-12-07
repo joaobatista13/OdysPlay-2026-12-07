@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OdysPlay | Ofertas de Emprego</title>
+  <link rel="stylesheet" href="css/odysplay.css">
+</head>
+<body class="hex-grid-bg">
+  <header id="appHeader"></header>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Ofertas de Emprego</h1>
+        <p class="muted" style="margin:0;">Oportunidades profissionais publicadas pelos estúdios e empresas do setor.</p>
+      </div>
+      <div class="row">
+        <input id="jobSearch" type="search" placeholder="Buscar cargo ou stack..." style="width:200px;">
+        <select id="jobNivel" style="width:130px;">
+          <option value="">Todos níveis</option>
+          <option value="Júnior">Júnior</option>
+          <option value="Pleno">Pleno</option>
+          <option value="Sênior">Sênior</option>
+        </select>
+        <select id="jobModFilter" style="width:135px;">
+          <option value="">Modalidade</option>
+          <option value="Remoto">Remoto</option>
+          <option value="Híbrido">Híbrido</option>
+          <option value="Presencial">Presencial</option>
+        </select>
+        <select id="jobContFilter" style="width:130px;">
+          <option value="">Contrato</option>
+          <option value="CLT">CLT</option>
+          <option value="PJ">PJ</option>
+          <option value="Freelance">Freelance</option>
+          <option value="Estágio">Estágio</option>
+        </select>
+        <button type="button" id="jobFilterBtn" class="secondary">Filtrar</button>
+        <button type="button" id="toggleJobFormBtn" class="hidden">+ Publicar Vaga</button>
+      </div>
+    </div>
+
+    <div id="jobRoleNotice" class="msg info hidden"></div>
+    <div id="jobListMsg" class="hidden"></div>
+
+    <article id="createJobCard" class="card card-gold hidden" style="margin-bottom: 20px;">
+      <h2 style="color: var(--gold);">Publicar Nova Oferta de Emprego</h2>
+      <form id="createJobForm">
+        <div class="grid-2">
+          <div class="field"><label for="jobTitulo">Título da vaga *</label><input id="jobTitulo" required maxlength="120" placeholder="Ex: Desenvolvedor Unity C#"></div>
+          <div class="field"><label for="jobSalario">Faixa salarial (opcional)</label><input id="jobSalario" maxlength="80" placeholder="Ex: R$ 6.000 - R$ 8.500"></div>
+        </div>
+        <div class="grid-3">
+          <div class="field"><label for="jobContrato">Tipo de contrato *</label>
+            <select id="jobContrato" required>
+              <option value="CLT">CLT</option>
+              <option value="PJ">PJ</option>
+              <option value="Freelance">Freelance</option>
+              <option value="Estágio">Estágio</option>
+            </select>
+          </div>
+          <div class="field"><label for="jobModalidade">Modalidade *</label>
+            <select id="jobModalidade" required>
+              <option value="Remoto">Remoto</option>
+              <option value="Híbrido">Híbrido</option>
+              <option value="Presencial">Presencial</option>
+            </select>
+          </div>
+          <div class="field"><label for="jobNivelSelect">Nível *</label>
+            <select id="jobNivelSelect" required>
+              <option value="Júnior">Júnior</option>
+              <option value="Pleno">Pleno</option>
+              <option value="Sênior">Sênior</option>
+            </select>
+          </div>
+        </div>
+        <div class="field"><label for="jobDesc">Descrição da vaga *</label><textarea id="jobDesc" required></textarea></div>
+        <div class="field"><label for="jobReq">Requisitos</label><textarea id="jobReq" placeholder="Unity, C#, Git, shaders..."></textarea></div>
+        <div class="row">
+          <button type="submit">Publicar Vaga</button>
+          <button type="button" id="cancelJobBtn" class="secondary">Cancelar</button>
+        </div>
+      </form>
+      <div id="jobMsg" class="hidden"></div>
+    </article>
+
+    <section id="jobsList">
+      <div class="card">Carregando vagas...</div>
+    </section>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    let currentSession = null;
+
+    async function loadJobs() {
+      const listEl = document.getElementById('jobsList');
+      const params = new URLSearchParams();
+      const q = document.getElementById('jobSearch').value.trim();
+      const nivel = document.getElementById('jobNivel').value;
+      const modalidade = document.getElementById('jobModFilter').value;
+      const tipoContrato = document.getElementById('jobContFilter').value;
+      if (q) params.set('q', q);
+      if (nivel) params.set('nivel', nivel);
+      if (modalidade) params.set('modalidade', modalidade);
+      if (tipoContrato) params.set('tipoContrato', tipoContrato);
+
+      try {
+        const jobs = await apiRequest(`/oferta?${params.toString()}`);
+        if (!Array.isArray(jobs) || jobs.length === 0) {
+          listEl.innerHTML = '<div class="empty-state">Nenhuma vaga encontrada com esses filtros.</div>';
+          return;
+        }
+
+        const role = currentSession.activeProfile;
+        const myEmpresaId = currentSession.empresa ? currentSession.empresa.id : null;
+
+        listEl.innerHTML = jobs.map(j => {
+          const isOwner = (role === 'EMPRESA' && myEmpresaId && Number(myEmpresaId) === Number(j.idEmpresa)) || role === 'ADMIN';
+          let actionBtn = '';
+          if (role === 'DEV') {
+            if (j.jaCandidatado) {
+              actionBtn = `
+                <button type="button" class="success sm" disabled>
+                  ✓ Candidatura Enviada (${escapeHtml(j.statusCandidatura || 'ENVIADA')})
+                </button>
+              `;
+            } else {
+              actionBtn = `<button type="button" class="danger sm js-apply-btn" data-id="${j.id}">Candidatar-se</button>`;
+            }
+          }
+
+          return `
+            <article class="card card-gold" style="margin-bottom: 16px;" data-job-id="${j.id}">
+              <div class="between">
+                <div class="row">
+                  <span class="badge badge-gold">${escapeHtml(j.nivel)}</span>
+                  <span class="badge badge-cyan">${escapeHtml(j.modalidade)}</span>
+                  <span class="badge badge-cyan">${escapeHtml(j.tipoContrato)}</span>
+                </div>
+                <span class="muted">${formatDateTime(j.dataPublicacao)}</span>
+              </div>
+              <h2 style="margin: 10px 0 4px; color: var(--text);">${escapeHtml(j.titulo)}</h2>
+              <p class="muted" style="margin: 0 0 10px;">
+                <strong>${escapeHtml(j.nomeEmpresa)}</strong> · ${escapeHtml(j.setorEmpresa || '')}
+                ${j.salario ? ` · Salário: <strong>${escapeHtml(j.salario)}</strong>` : ''}
+              </p>
+              <p style="white-space: pre-line;">${escapeHtml(j.descricao)}</p>
+              ${j.requisitos ? `<p class="muted" style="white-space: pre-line;"><strong>Requisitos:</strong> ${escapeHtml(j.requisitos)}</p>` : ''}
+              <div class="between" style="padding-top:10px; border-top:1px solid var(--border-metallic);">
+                <span class="muted" style="font-size:0.86rem;">${Number(j.candidaturasCount || 0)} candidatura(s)</span>
+                <div class="row">
+                  ${actionBtn}
+                  ${isOwner ? `<button type="button" class="secondary sm js-view-apps-btn" data-id="${j.id}">Ver Candidatos</button>` : ''}
+                  ${isOwner ? `<button type="button" class="secondary sm js-edit-job-btn" data-id="${j.id}">Editar</button>` : ''}
+                  ${isOwner ? `<button type="button" class="danger sm js-del-job-btn" data-id="${j.id}">Excluir Vaga</button>` : ''}
+                </div>
+              </div>
+              ${isOwner ? `
+                <form id="editJobForm-${j.id}" class="hidden js-edit-job-form" data-id="${j.id}" style="margin-top: 12px;">
+                  <hr class="divider">
+                  <div class="grid-2">
+                    <div class="field"><label>Título *</label><input class="je-titulo" value="${escapeHtml(j.titulo)}" required maxlength="120"></div>
+                    <div class="field"><label>Salário</label><input class="je-salario" value="${escapeHtml(j.salario || '')}" maxlength="80"></div>
+                  </div>
+                  <div class="grid-3">
+                    <div class="field"><label>Contrato</label>
+                      <select class="je-contrato">
+                        ${['CLT', 'PJ', 'Freelance', 'Estágio'].map(c => `<option value="${c}" ${j.tipoContrato === c ? 'selected' : ''}>${c}</option>`).join('')}
+                      </select>
+                    </div>
+                    <div class="field"><label>Modalidade</label>
+                      <select class="je-mod">
+                        ${['Remoto', 'Híbrido', 'Presencial'].map(m => `<option value="${m}" ${j.modalidade === m ? 'selected' : ''}>${m}</option>`).join('')}
+                      </select>
+                    </div>
+                    <div class="field"><label>Nível</label>
+                      <select class="je-nivel">
+                        ${['Júnior', 'Pleno', 'Sênior'].map(n => `<option value="${n}" ${j.nivel === n ? 'selected' : ''}>${n}</option>`).join('')}
+                      </select>
+                    </div>
+                  </div>
+                  <div class="field"><label>Descrição *</label><textarea class="je-desc" required>${escapeHtml(j.descricao)}</textarea></div>
+                  <div class="field"><label>Requisitos</label><textarea class="je-req">${escapeHtml(j.requisitos || '')}</textarea></div>
+                  <button type="submit" class="cyan sm">Salvar Vaga</button>
+                </form>
+              ` : ''}
+              <div id="appsContainer-${j.id}" class="hidden" style="margin-top: 12px;"></div>
+            </article>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('.js-apply-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const id = btn.dataset.id;
+            const mensagem = prompt('Mensagem opcional de apresentação para o estúdio:', 'Olá! Tenho interesse na vaga e gostaria de compartilhar meu portfólio.');
+            if (mensagem === null) return;
+            try {
+              await apiRequest(`/oferta/${id}/candidatar`, {
+                method: 'POST',
+                body: JSON.stringify({ mensagem })
+              });
+              showMessageBox('jobListMsg', 'Candidatura registrada com sucesso!', 'success');
+              await loadJobs();
+              await refreshUnreadBell();
+            } catch (err) {
+              showMessageBox('jobListMsg', err.message, 'error');
+            }
+          });
+        });
+
+        listEl.querySelectorAll('.js-edit-job-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.getElementById(`editJobForm-${btn.dataset.id}`).classList.toggle('hidden');
+          });
+        });
+
+        listEl.querySelectorAll('.js-edit-job-form').forEach(form => {
+          form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = form.dataset.id;
+            try {
+              await apiRequest(`/oferta/${id}`, {
+                method: 'PUT',
+                body: JSON.stringify({
+                  titulo: form.querySelector('.je-titulo').value.trim(),
+                  salario: form.querySelector('.je-salario').value.trim(),
+                  tipoContrato: form.querySelector('.je-contrato').value,
+                  modalidade: form.querySelector('.je-mod').value,
+                  nivel: form.querySelector('.je-nivel').value,
+                  descricao: form.querySelector('.je-desc').value.trim(),
+                  requisitos: form.querySelector('.je-req').value.trim()
+                })
+              });
+              showMessageBox('jobListMsg', 'Vaga atualizada com sucesso!', 'success');
+              await loadJobs();
+            } catch (err) {
+              showMessageBox('jobListMsg', err.message, 'error');
+            }
+          });
+        });
+
+        listEl.querySelectorAll('.js-del-job-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            if (!confirm('Deseja excluir esta vaga?')) return;
+            try {
+              await apiRequest(`/oferta/${btn.dataset.id}`, { method: 'DELETE' });
+              showMessageBox('jobListMsg', 'Vaga excluída.', 'info');
+              await loadJobs();
+            } catch (err) {
+              showMessageBox('jobListMsg', err.message, 'error');
+            }
+          });
+        });
+
+        listEl.querySelectorAll('.js-view-apps-btn').forEach(btn => {
+          btn.addEventListener('click', () => loadApplicants(btn.dataset.id));
+        });
+      } catch (err) {
+        listEl.innerHTML = `<div class="msg error">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function loadApplicants(jobId) {
+      const container = document.getElementById(`appsContainer-${jobId}`);
+      container.classList.toggle('hidden');
+      if (container.classList.contains('hidden')) return;
+      container.innerHTML = 'Carregando candidatos...';
+      try {
+        const apps = await apiRequest(`/oferta/${jobId}/candidaturas`);
+        if (!Array.isArray(apps) || apps.length === 0) {
+          container.innerHTML = '<div class="muted">Nenhuma candidatura recebida até o momento.</div>';
+          return;
+        }
+        container.innerHTML = apps.map(a => `
+          <div class="comment-item">
+            <div class="between">
+              <div>
+                <strong>${escapeHtml(a.devNome)}</strong> (@${escapeHtml(a.devUsername)}) ·
+                <span class="badge badge-cyan">${escapeHtml(a.devEspecialidade)}</span>
+                ${normalizeExternalUrl(a.devGithubUrl) ? ` · <a href="${escapeHtml(normalizeExternalUrl(a.devGithubUrl))}" target="_blank" rel="noopener">GitHub</a>` : ''}
+              </div>
+              <div class="row">
+                <select class="js-status-select" data-cid="${a.id}" style="width:auto; padding:5px 8px;">
+                  ${['ENVIADA', 'EM_ANALISE', 'ACEITA', 'RECUSADA'].map(s => `<option value="${s}" ${a.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            ${a.mensagem ? `<p class="muted" style="margin:6px 0 0;">${escapeHtml(a.mensagem)}</p>` : ''}
+          </div>
+        `).join('');
+
+        container.querySelectorAll('.js-status-select').forEach(sel => {
+          sel.addEventListener('change', async () => {
+            try {
+              await apiRequest(`/oferta/candidatura/${sel.dataset.cid}/status`, {
+                method: 'PATCH',
+                body: JSON.stringify({ status: sel.value })
+              });
+              await refreshUnreadBell();
+            } catch (err) {
+              alert(err.message);
+            }
+          });
+        });
+      } catch (err) {
+        container.innerHTML = `<div class="msg error">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    (async () => {
+      currentSession = await initAppShell('ofertas');
+      if (!currentSession) return;
+
+      const role = currentSession.activeProfile;
+      if (role === 'USER') {
+        window.location.replace('home.html');
+        return;
+      }
+      if (role === 'EMPRESA' || role === 'ADMIN') {
+        document.getElementById('toggleJobFormBtn').classList.remove('hidden');
+      }
+
+      await loadJobs();
+
+      document.getElementById('jobFilterBtn').addEventListener('click', loadJobs);
+      document.getElementById('toggleJobFormBtn').addEventListener('click', () => {
+        document.getElementById('createJobCard').classList.toggle('hidden');
+      });
+      document.getElementById('cancelJobBtn').addEventListener('click', () => {
+        document.getElementById('createJobCard').classList.add('hidden');
+      });
+
+      document.getElementById('createJobForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          await apiRequest('/oferta', {
+            method: 'POST',
+            body: JSON.stringify({
+              titulo: document.getElementById('jobTitulo').value.trim(),
+              salario: document.getElementById('jobSalario').value.trim(),
+              tipoContrato: document.getElementById('jobContrato').value,
+              modalidade: document.getElementById('jobModalidade').value,
+              nivel: document.getElementById('jobNivelSelect').value,
+              descricao: document.getElementById('jobDesc').value.trim(),
+              requisitos: document.getElementById('jobReq').value.trim()
+            })
+          });
+          e.target.reset();
+          document.getElementById('createJobCard').classList.add('hidden');
+          await loadJobs();
+        } catch (err) {
+          showMessageBox('jobMsg', err.message, 'error');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

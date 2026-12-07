@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OdysPlay | Favoritos</title>
+  <link rel="stylesheet" href="css/odysplay.css">
+</head>
+<body class="hex-grid-bg">
+  <header id="appHeader"></header>
+
+  <main class="container" style="width: min(920px, 94%);">
+    <div class="page-header">
+      <div>
+        <h1>Meus Favoritos</h1>
+        <p class="muted" style="margin:0;">Publicações e notícias que você curtiu na plataforma.</p>
+      </div>
+    </div>
+
+    <section id="favList">
+      <div class="card">Carregando favoritos...</div>
+    </section>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    let currentSession = null;
+
+    async function loadFavoritos() {
+      const el = document.getElementById('favList');
+      try {
+        const posts = await apiRequest('/noticia/favoritos');
+        if (!Array.isArray(posts) || posts.length === 0) {
+          el.innerHTML = '<div class="empty-state">Você ainda não curtiu nenhuma publicação. Curta posts na Home ou Notícias para vê-los aqui.</div>';
+          return;
+        }
+        el.innerHTML = posts.map(p => renderPostCard(p, currentSession.user.id)).join('');
+        bindPostCardActions(el, { onLiked: loadFavoritos });
+      } catch (err) {
+        el.innerHTML = `<div class="msg error">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    (async () => {
+      currentSession = await initAppShell('favoritos');
+      if (!currentSession) return;
+      await loadFavoritos();
+    })();
+  </script>
+</body>
+</html>

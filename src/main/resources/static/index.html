@@ -1,10 +1,98 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OdysPlay | Login</title><link rel="stylesheet" href="styles.css"></head>
-<body><main class="auth"><section class="panel">
-<div class="brand">ODYSPLAY</div><h1>Entrar na sua conta</h1><p class="muted">Acesse suas notícias e comunidades.</p>
-<form id="loginForm">
-<div class="field"><label for="username">Usuário ou e-mail</label><input id="username" autocomplete="username" required></div>
-<div class="field"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required></div>
-<button type="submit">Entrar</button></form><div id="message" aria-live="polite"></div>
-<p class="muted">Ainda não tem conta? <a href="signup.html">Cadastre-se</a></p></section></main>
-<script src="script.js"></script><script>document.getElementById('loginForm').addEventListener('submit',login);</script></body></html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OdysPlay | Ecossistema Gamer, Dev e Estúdios</title>
+  <link rel="stylesheet" href="css/odysplay.css">
+</head>
+<body class="hex-grid-bg">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-logo" aria-hidden="true"></span>
+        <span>ODYSPLAY</span>
+      </a>
+      <div class="row" id="landingNavActions">
+        <a href="login.html" class="btn secondary">Entrar</a>
+        <a href="signup.html" class="btn">Cadastrar</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <span class="badge badge-cyan">Comunidade Unificada de Jogos Digitais</span>
+      <h1>Conectando Gamers, Desenvolvedores e Estúdios sob o mesmo teto.</h1>
+      <p class="muted" style="max-width: 720px; font-size: 1.05rem;">
+        O OdysPlay combate a fragmentação e a toxicidade nas redes genéricas, reunindo discussões saudáveis,
+        notícias do setor, comunidades temáticas, portfólios de desenvolvedores independentes, Game Jams e vagas de emprego.
+      </p>
+      <div class="row" style="margin-top: 20px;">
+        <a href="signup.html" class="btn">Criar Conta Gratuita</a>
+        <a href="login.html" class="btn cyan">Já tenho conta (Login)</a>
+      </div>
+    </section>
+
+    <section class="grid-3">
+      <article class="card card-gold">
+        <div class="between">
+          <h2>User / Gamer</h2>
+          <span class="badge badge-cyan">Comunidade</span>
+        </div>
+        <p class="muted">
+          Para jogadores que buscam um ambiente acolhedor e organizado para acompanhar notícias e participar de grupos temáticos.
+        </p>
+        <ul>
+          <li>Criar e interagir com publicações no feed</li>
+          <li>Curtir posts (salvos automaticamente em Favoritos) e comentar</li>
+          <li>Criar e participar de comunidades de jogos</li>
+          <li>Acompanhar novidades, atualizações e lançamentos</li>
+        </ul>
+      </article>
+
+      <article class="card card-gold">
+        <div class="between">
+          <h2>Dev (Desenvolvedor)</h2>
+          <span class="badge badge-gold">Portfólio & Jams</span>
+        </div>
+        <p class="muted">
+          Para desenvolvedores independentes divulgarem seus projetos, competirem e conquistarem oportunidades profissionais.
+        </p>
+        <ul>
+          <li>Divulgar projetos e links de portfólio (GitHub, Steam, Itch.io)</li>
+          <li>Inscrever-se em Game Jams organizadas por estúdios</li>
+          <li>Consultar e candidatar-se a ofertas de emprego</li>
+          <li>Participar das comunidades e receber feedbacks</li>
+        </ul>
+      </article>
+
+      <article class="card card-gold">
+        <div class="between">
+          <h2>Empresa / Estúdio</h2>
+          <span class="badge badge-green">Talentos & Eventos</span>
+        </div>
+        <p class="muted">
+          Para empresas e estúdios do setor de jogos fomentarem a cena nacional e encontrarem talentos qualificados.
+        </p>
+        <ul>
+          <li>Organizar e administrar Game Jams com regras e prêmios</li>
+          <li>Publicar ofertas de emprego e acompanhar candidaturas</li>
+          <li>Divulgar notícias institucionais e novidades do estúdio</li>
+          <li>Conectar-se diretamente com desenvolvedores e jogadores</li>
+        </ul>
+      </article>
+    </section>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script>
+    if (getToken()) {
+      document.getElementById('landingNavActions').innerHTML = `
+        <a href="home.html" class="btn cyan">Ir para Home</a>
+        <a href="perfil.html" class="btn secondary">Meu Perfil</a>
+      `;
+    }
+  </script>
+</body>
+</html>

@@ -277,8 +277,16 @@ public class SecurityIntegrationTests {
         User update = new User();
         update.setId(created.getId());
         update.setProfiles(new java.util.HashSet<>(Set.of(ProfileEnum.ADMIN)));
-        User updated = userService.update(update);
-        assertEquals(Set.of(ProfileEnum.USER), updated.getProfiles());
+        UserSpringSecurity principal = (UserSpringSecurity) userDetailsService.loadUserByUsername(created.getUsername());
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                        principal, null, principal.getAuthorities()));
+        try {
+            User updated = userService.update(update);
+            assertEquals(Set.of(ProfileEnum.USER), updated.getProfiles());
+        } finally {
+            org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        }
     }
 
     @Test
@@ -324,7 +332,16 @@ public class SecurityIntegrationTests {
         news.setAutor(owner.getUsername());
         news.setConteudo("Conteúdo de teste");
         news.setCategoria("Teste");
-        Noticia saved = noticiaService.create(news);
+        UserSpringSecurity ownerPrincipal = (UserSpringSecurity) userDetailsService.loadUserByUsername(owner.getUsername());
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                        ownerPrincipal, null, ownerPrincipal.getAuthorities()));
+        Noticia saved;
+        try {
+            saved = noticiaService.create(news);
+        } finally {
+            org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        }
 
         String ownerToken = jwtUtil.generateToken(owner.getUsername());
         String otherToken = jwtUtil.generateToken(other.getUsername());

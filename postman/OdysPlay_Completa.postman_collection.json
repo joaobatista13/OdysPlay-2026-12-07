@@ -1,0 +1,882 @@
+{
+  "info": {
+    "_postman_id": "odysplay-completa-auditoria-2026",
+    "name": "OdysPlay API - Coleção Completa (Auditoria)",
+    "description": "Coleção completa de endpoints da API REST OdysPlay: Cadastro, Login, Usuários, Devs, Empresas, Notícias, Comunidades, Game Jams, Vagas, Candidaturas, Curtidas, Comentários, Favoritos, Notificações, Projetos e Segurança.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{gamer_token}}", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "gamer_token", "value": "" },
+    { "key": "dev_token", "value": "" },
+    { "key": "empresa_token", "value": "" },
+    { "key": "gamer_username", "value": "" },
+    { "key": "dev_username", "value": "" },
+    { "key": "empresa_username", "value": "" },
+    { "key": "gamer_id", "value": "" },
+    { "key": "dev_id", "value": "" },
+    { "key": "empresa_id", "value": "" },
+    { "key": "noticia_id", "value": "" },
+    { "key": "comentario_id", "value": "" },
+    { "key": "comunidade_id", "value": "" },
+    { "key": "game_id", "value": "" },
+    { "key": "oferta_id", "value": "" },
+    { "key": "candidatura_id", "value": "" },
+    { "key": "projeto_id", "value": "" },
+    { "key": "notificacao_id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Cadastro",
+      "item": [
+        {
+          "name": "POST /auth/register - Cadastrar Gamer (USER)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json();",
+                  "pm.environment.set('gamer_token', d.token); pm.collectionVariables.set('gamer_token', d.token);",
+                  "pm.environment.set('gamer_id', d.user.id); pm.collectionVariables.set('gamer_id', d.user.id);",
+                  "pm.environment.set('gamer_username', d.user.username); pm.collectionVariables.set('gamer_username', d.user.username);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipoPerfil\": \"USER\",\n  \"nome\": \"Gamer Auditoria\",\n  \"username\": \"gamer_{{$timestamp}}\",\n  \"email\": \"gamer_{{$timestamp}}@odysplay.com\",\n  \"password\": \"senhaForte123\",\n  \"biografia\": \"Jogador de RPG e indie games\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] }
+          },
+          "response": [
+            {
+              "name": "201 Created - Gamer",
+              "status": "Created",
+              "code": 201,
+              "body": "{\n  \"token\": \"eyJ...\",\n  \"type\": \"Bearer\",\n  \"activeProfile\": \"USER\",\n  \"availableProfiles\": [\"USER\"],\n  \"user\": { \"id\": 1, \"nome\": \"Gamer Auditoria\", \"username\": \"gamer_123\", \"email\": \"gamer_123@odysplay.com\", \"profiles\": [\"USER\"] },\n  \"dev\": null,\n  \"empresa\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST /auth/register - Cadastrar Dev",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json();",
+                  "pm.environment.set('dev_token', d.token); pm.collectionVariables.set('dev_token', d.token);",
+                  "pm.environment.set('dev_id', d.dev.id); pm.collectionVariables.set('dev_id', d.dev.id);",
+                  "pm.environment.set('dev_username', d.user.username); pm.collectionVariables.set('dev_username', d.user.username);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipoPerfil\": \"DEV\",\n  \"nome\": \"Dev Auditoria\",\n  \"username\": \"dev_{{$timestamp}}\",\n  \"email\": \"dev_{{$timestamp}}@odysplay.com\",\n  \"password\": \"senhaForte123\",\n  \"especialidade\": \"Unity / C#\",\n  \"dataNascimento\": \"1998-05-10\",\n  \"status\": \"DISPONIVEL\",\n  \"githubUrl\": \"https://github.com/dev_odysplay\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] }
+          }
+        },
+        {
+          "name": "POST /auth/register - Cadastrar Empresa",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const n = Math.floor(100 + Math.random() * 899);",
+                  "pm.variables.set('cnpj_valido', `12.345.${n}/0001-90`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json();",
+                  "pm.environment.set('empresa_token', d.token); pm.collectionVariables.set('empresa_token', d.token);",
+                  "pm.environment.set('empresa_id', d.empresa.id); pm.collectionVariables.set('empresa_id', d.empresa.id);",
+                  "pm.environment.set('empresa_username', d.user.username); pm.collectionVariables.set('empresa_username', d.user.username);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipoPerfil\": \"EMPRESA\",\n  \"nome\": \"Gestor Estúdio\",\n  \"username\": \"emp_{{$timestamp}}\",\n  \"email\": \"emp_{{$timestamp}}@odysplay.com\",\n  \"password\": \"senhaForte123\",\n  \"nomeEmpresa\": \"Estúdio OdysPlay {{$timestamp}}\",\n  \"cnpj\": \"{{cnpj_valido}}\",\n  \"setor\": \"Desenvolvimento Indie\",\n  \"websiteUrl\": \"https://odysplay.com.br\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Login e Sessão",
+      "item": [
+        {
+          "name": "POST /login - Login Gamer (USER)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.environment.set('gamer_token', d.token); pm.collectionVariables.set('gamer_token', d.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{gamer_username}}\",\n  \"password\": \"senhaForte123\",\n  \"profile\": \"USER\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/login", "host": ["{{baseUrl}}"], "path": ["login"] }
+          }
+        },
+        {
+          "name": "POST /login - Login Dev com seleção de perfil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.environment.set('dev_token', d.token); pm.collectionVariables.set('dev_token', d.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{dev_username}}\",\n  \"password\": \"senhaForte123\",\n  \"profile\": \"DEV\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/login", "host": ["{{baseUrl}}"], "path": ["login"] }
+          },
+          "response": [
+            {
+              "name": "200 OK - Login JWT",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"token\": \"eyJ...\",\n  \"type\": \"Bearer\",\n  \"idUsuario\": 2,\n  \"username\": \"dev_123\",\n  \"activeProfile\": \"DEV\",\n  \"availableProfiles\": [\"DEV\", \"USER\"]\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST /login - Login Empresa (EMPRESA)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.environment.set('empresa_token', d.token); pm.collectionVariables.set('empresa_token', d.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{empresa_username}}\",\n  \"password\": \"senhaForte123\",\n  \"profile\": \"EMPRESA\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/login", "host": ["{{baseUrl}}"], "path": ["login"] }
+          }
+        },
+        {
+          "name": "GET /auth/me - Dados da sessão atual",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{dev_token}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/auth/me", "host": ["{{baseUrl}}"], "path": ["auth", "me"] }
+          }
+        },
+        {
+          "name": "POST /auth/switch-profile - Alternar perfil Dev <-> USER",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{dev_token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"profile\": \"USER\"\n}" },
+            "url": { "raw": "{{baseUrl}}/auth/switch-profile", "host": ["{{baseUrl}}"], "path": ["auth", "switch-profile"] }
+          }
+        },
+        {
+          "name": "POST /auth/logout - Encerrar sessão",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/auth/logout", "host": ["{{baseUrl}}"], "path": ["auth", "logout"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Usuários e Perfil Público",
+      "item": [
+        {
+          "name": "GET /user/:id - Consultar própria conta",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/user/{{gamer_id}}", "host": ["{{baseUrl}}"], "path": ["user", "{{gamer_id}}"] }
+          }
+        },
+        {
+          "name": "PUT /user/:id - Atualizar própria conta",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"biografia\": \"Jogador entusiasta de indie games e RPGs táticos\"\n}" },
+            "url": { "raw": "{{baseUrl}}/user/{{gamer_id}}", "host": ["{{baseUrl}}"], "path": ["user", "{{gamer_id}}"] }
+          }
+        },
+        {
+          "name": "GET /user/:id/noticias - Publicações do usuário",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/user/{{gamer_id}}/noticias", "host": ["{{baseUrl}}"], "path": ["user", "{{gamer_id}}", "noticias"] }
+          }
+        },
+        {
+          "name": "GET /user/:id/comunidades - Comunidades do usuário",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/user/{{gamer_id}}/comunidades", "host": ["{{baseUrl}}"], "path": ["user", "{{gamer_id}}", "comunidades"] }
+          }
+        },
+        {
+          "name": "GET /perfil/:userId - Perfil público seguro",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/perfil/{{gamer_id}}", "host": ["{{baseUrl}}"], "path": ["perfil", "{{gamer_id}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Devs e Projetos",
+      "item": [
+        {
+          "name": "GET /dev - Listar Devs",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{dev_token}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/dev", "host": ["{{baseUrl}}"], "path": ["dev"] }
+          }
+        },
+        {
+          "name": "GET /dev/:id - Detalhes do Dev",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{dev_token}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/dev/{{dev_id}}", "host": ["{{baseUrl}}"], "path": ["dev", "{{dev_id}}"] }
+          }
+        },
+        {
+          "name": "PUT /dev/:id - Atualizar perfil Dev",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{dev_token}}", "type": "string" }] },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"FREELANCER\",\n  \"biografia\": \"Especialista em Godot 4 e shaders 2D\"\n}" },
+            "url": { "raw": "{{baseUrl}}/dev/{{dev_id}}", "host": ["{{baseUrl}}"], "path": ["dev", "{{dev_id}}"] }
+          }
+        },
+        {
+          "name": "POST /projeto - Divulgar projeto (Dev)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const id = pm.response.json().id; pm.environment.set('projeto_id', id); pm.collectionVariables.set('projeto_id', id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{dev_token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomeJogo\": \"Neon Odyssey\",\n  \"sinopse\": \"Roguelike cyberpunk em pixel art\",\n  \"generos\": \"Roguelike, Ação\",\n  \"tags\": \"#indie #pixelart\",\n  \"linkProjeto\": \"https://itch.io/neon-odyssey\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/projeto", "host": ["{{baseUrl}}"], "path": ["projeto"] }
+          }
+        },
+        {
+          "name": "GET /dev/:id/projetos - Portfólio do Dev",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{dev_token}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/dev/{{dev_id}}/projetos", "host": ["{{baseUrl}}"], "path": ["dev", "{{dev_id}}", "projetos"] }
+          }
+        },
+        {
+          "name": "GET /dev/me/inscricoes - Minhas inscrições em Jams",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{dev_token}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/dev/me/inscricoes", "host": ["{{baseUrl}}"], "path": ["dev", "me", "inscricoes"] }
+          }
+        },
+        {
+          "name": "GET /dev/me/candidaturas - Minhas candidaturas",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{dev_token}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/dev/me/candidaturas", "host": ["{{baseUrl}}"], "path": ["dev", "me", "candidaturas"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Empresas",
+      "item": [
+        {
+          "name": "GET /empresa - Listar Empresas",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{empresa_token}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/empresa", "host": ["{{baseUrl}}"], "path": ["empresa"] }
+          }
+        },
+        {
+          "name": "GET /empresa/:id - Detalhes da Empresa",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{empresa_token}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/empresa/{{empresa_id}}", "host": ["{{baseUrl}}"], "path": ["empresa", "{{empresa_id}}"] }
+          }
+        },
+        {
+          "name": "PUT /empresa/:id - Atualizar Empresa",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{empresa_token}}", "type": "string" }] },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"setor\": \"Publisher & Indie Studio\",\n  \"descricao\": \"Estúdio focado em jogos narrativos e Game Jams\"\n}" },
+            "url": { "raw": "{{baseUrl}}/empresa/{{empresa_id}}", "host": ["{{baseUrl}}"], "path": ["empresa", "{{empresa_id}}"] }
+          }
+        },
+        {
+          "name": "GET /empresa/:id/games - Game Jams da Empresa",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{empresa_token}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/empresa/{{empresa_id}}/games", "host": ["{{baseUrl}}"], "path": ["empresa", "{{empresa_id}}", "games"] }
+          }
+        },
+        {
+          "name": "GET /empresa/:id/ofertas - Vagas da Empresa",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{empresa_token}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/empresa/{{empresa_id}}/ofertas", "host": ["{{baseUrl}}"], "path": ["empresa", "{{empresa_id}}", "ofertas"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Notícias e Publicações",
+      "item": [
+        {
+          "name": "POST /noticia - Criar Publicação / Notícia",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const id = pm.response.json().id; pm.environment.set('noticia_id', id); pm.collectionVariables.set('noticia_id', id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Lançamento Indie 2026\",\n  \"conteudo\": \"Confira os detalhes do novo jogo brasileiro!\",\n  \"categoria\": \"LANCAMENTOS\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/noticia", "host": ["{{baseUrl}}"], "path": ["noticia"] }
+          }
+        },
+        {
+          "name": "GET /noticia - Feed geral",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/noticia", "host": ["{{baseUrl}}"], "path": ["noticia"] }
+          }
+        },
+        {
+          "name": "GET /noticia?categoria=NOTICIAS - Somente Notícias",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/noticia?categoria=NOTICIAS",
+              "host": ["{{baseUrl}}"],
+              "path": ["noticia"],
+              "query": [{ "key": "categoria", "value": "NOTICIAS" }]
+            }
+          }
+        },
+        {
+          "name": "GET /noticia/recomendados - Conteúdos Recomendados",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/noticia/recomendados", "host": ["{{baseUrl}}"], "path": ["noticia", "recomendados"] }
+          }
+        },
+        {
+          "name": "GET /noticia/:id - Detalhes da Notícia",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/noticia/{{noticia_id}}", "host": ["{{baseUrl}}"], "path": ["noticia", "{{noticia_id}}"] }
+          }
+        },
+        {
+          "name": "PUT /noticia/:id - Atualizar Notícia",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"titulo\": \"Lançamento Indie 2026 (Atualizado)\",\n  \"categoria\": \"ATUALIZACOES\"\n}" },
+            "url": { "raw": "{{baseUrl}}/noticia/{{noticia_id}}", "host": ["{{baseUrl}}"], "path": ["noticia", "{{noticia_id}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Curtidas e Favoritos",
+      "item": [
+        {
+          "name": "POST /noticia/:id/curtir - Curtir / Descurtir",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{dev_token}}", "type": "string" }] },
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/noticia/{{noticia_id}}/curtir", "host": ["{{baseUrl}}"], "path": ["noticia", "{{noticia_id}}", "curtir"] }
+          }
+        },
+        {
+          "name": "GET /noticia/favoritos - Listar Favoritos",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{dev_token}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/noticia/favoritos", "host": ["{{baseUrl}}"], "path": ["noticia", "favoritos"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Comentários",
+      "item": [
+        {
+          "name": "POST /noticia/:id/comentarios - Adicionar Comentário",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const id = pm.response.json().id; pm.environment.set('comentario_id', id); pm.collectionVariables.set('comentario_id', id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{dev_token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"conteudo\": \"Excelente projeto! Parabéns à equipe!\"\n}" },
+            "url": { "raw": "{{baseUrl}}/noticia/{{noticia_id}}/comentarios", "host": ["{{baseUrl}}"], "path": ["noticia", "{{noticia_id}}", "comentarios"] }
+          }
+        },
+        {
+          "name": "GET /noticia/:id/comentarios - Listar Comentários",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/noticia/{{noticia_id}}/comentarios", "host": ["{{baseUrl}}"], "path": ["noticia", "{{noticia_id}}", "comentarios"] }
+          }
+        },
+        {
+          "name": "DELETE /noticia/:nid/comentarios/:cid - Excluir Comentário",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{dev_token}}", "type": "string" }] },
+            "method": "DELETE",
+            "url": { "raw": "{{baseUrl}}/noticia/{{noticia_id}}/comentarios/{{comentario_id}}", "host": ["{{baseUrl}}"], "path": ["noticia", "{{noticia_id}}", "comentarios", "{{comentario_id}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Comunidades",
+      "item": [
+        {
+          "name": "POST /comunidade - Criar Comunidade",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const id = pm.response.json().id; pm.environment.set('comunidade_id', id); pm.collectionVariables.set('comunidade_id', id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Comunidade Indie {{$timestamp}}\",\n  \"regras\": \"Respeito mútuo e foco em jogos\",\n  \"descricao\": \"Espaço para discussão de jogos independentes\",\n  \"topicoPrincipal\": \"Indie Games\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/comunidade", "host": ["{{baseUrl}}"], "path": ["comunidade"] }
+          }
+        },
+        {
+          "name": "GET /comunidade - Listar Comunidades",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/comunidade", "host": ["{{baseUrl}}"], "path": ["comunidade"] }
+          }
+        },
+        {
+          "name": "GET /comunidade/:id - Detalhes da Comunidade",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/comunidade/{{comunidade_id}}", "host": ["{{baseUrl}}"], "path": ["comunidade", "{{comunidade_id}}"] }
+          }
+        },
+        {
+          "name": "PUT /comunidade/:id - Editar Comunidade",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"topicoPrincipal\": \"Godot & Unity\"\n}" },
+            "url": { "raw": "{{baseUrl}}/comunidade/{{comunidade_id}}", "host": ["{{baseUrl}}"], "path": ["comunidade", "{{comunidade_id}}"] }
+          }
+        },
+        {
+          "name": "POST /comunidade/:id/entrar - Participar da Comunidade",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{dev_token}}", "type": "string" }] },
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/comunidade/{{comunidade_id}}/entrar", "host": ["{{baseUrl}}"], "path": ["comunidade", "{{comunidade_id}}", "entrar"] }
+          }
+        },
+        {
+          "name": "GET /comunidade/:id/membros - Participantes",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/comunidade/{{comunidade_id}}/membros", "host": ["{{baseUrl}}"], "path": ["comunidade", "{{comunidade_id}}", "membros"] }
+          }
+        },
+        {
+          "name": "DELETE /comunidade/:id/sair - Sair da Comunidade",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{dev_token}}", "type": "string" }] },
+            "method": "DELETE",
+            "url": { "raw": "{{baseUrl}}/comunidade/{{comunidade_id}}/sair", "host": ["{{baseUrl}}"], "path": ["comunidade", "{{comunidade_id}}", "sair"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Game Jams",
+      "item": [
+        {
+          "name": "POST /game - Criar Game Jam (Empresa)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const id = pm.response.json().id; pm.environment.set('game_id', id); pm.collectionVariables.set('game_id', id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{empresa_token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomeGameJam\": \"OdysPlay Jam {{$timestamp}}\",\n  \"tema\": \"Cyberpunk\",\n  \"regras\": \"Projeto original desenvolvido em 48 horas\",\n  \"descricaoGameJam\": \"Maratona de jogos com mentoria do estúdio\",\n  \"premios\": \"R$ 5.000,00 + Troféu\",\n  \"dataLimiteInscricao\": \"2027-12-01\",\n  \"dataResultado\": \"2027-12-10\",\n  \"maxParticipantes\": 100\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/game", "host": ["{{baseUrl}}"], "path": ["game"] }
+          }
+        },
+        {
+          "name": "GET /game - Listar Game Jams",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/game", "host": ["{{baseUrl}}"], "path": ["game"] }
+          }
+        },
+        {
+          "name": "GET /game/:id - Detalhes da Game Jam",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/game/{{game_id}}", "host": ["{{baseUrl}}"], "path": ["game", "{{game_id}}"] }
+          }
+        },
+        {
+          "name": "GET /game/:id/organizadores - Organizadores da Jam",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/game/{{game_id}}/organizadores", "host": ["{{baseUrl}}"], "path": ["game", "{{game_id}}", "organizadores"] }
+          }
+        },
+        {
+          "name": "POST /game/:id/inscrever - Inscrever Dev na Jam",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{dev_token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nomeProjeto\": \"CyberRunner\",\n  \"observacao\": \"Participando solo em Godot\"\n}" },
+            "url": { "raw": "{{baseUrl}}/game/{{game_id}}/inscrever", "host": ["{{baseUrl}}"], "path": ["game", "{{game_id}}", "inscrever"] }
+          }
+        },
+        {
+          "name": "GET /game/:id/inscricoes - Listar inscritos da Jam",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/game/{{game_id}}/inscricoes", "host": ["{{baseUrl}}"], "path": ["game", "{{game_id}}", "inscricoes"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Vagas de Emprego",
+      "item": [
+        {
+          "name": "POST /oferta - Publicar Vaga (Empresa)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const id = pm.response.json().id; pm.environment.set('oferta_id', id); pm.collectionVariables.set('oferta_id', id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{empresa_token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Programador Unity C#\",\n  \"descricao\": \"Atuar no desenvolvimento de jogos 2D/3D\",\n  \"requisitos\": \"Unity, C#, Git, Padrões de Projeto\",\n  \"tipoContrato\": \"PJ\",\n  \"modalidade\": \"Remoto\",\n  \"nivel\": \"Pleno\",\n  \"salario\": \"R$ 7.500\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/oferta", "host": ["{{baseUrl}}"], "path": ["oferta"] }
+          }
+        },
+        {
+          "name": "GET /oferta - Listar Vagas com filtros",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{dev_token}}", "type": "string" }] },
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/oferta?nivel=Pleno&modalidade=Remoto",
+              "host": ["{{baseUrl}}"],
+              "path": ["oferta"],
+              "query": [
+                { "key": "nivel", "value": "Pleno" },
+                { "key": "modalidade", "value": "Remoto" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /oferta/:id - Detalhes da Vaga",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/oferta/{{oferta_id}}", "host": ["{{baseUrl}}"], "path": ["oferta", "{{oferta_id}}"] }
+          }
+        },
+        {
+          "name": "PUT /oferta/:id - Atualizar Vaga (Empresa dona)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{empresa_token}}", "type": "string" }] },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Programador Unity C# Sênior\",\n  \"descricao\": \"Atuar na arquitetura do projeto\",\n  \"requisitos\": \"Unity, C#, Shaders\",\n  \"tipoContrato\": \"CLT\",\n  \"modalidade\": \"Híbrido\",\n  \"nivel\": \"Sênior\",\n  \"salario\": \"R$ 10.000\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/oferta/{{oferta_id}}", "host": ["{{baseUrl}}"], "path": ["oferta", "{{oferta_id}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Candidaturas",
+      "item": [
+        {
+          "name": "POST /oferta/:id/candidatar - Candidatar-se (Dev)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const id = pm.response.json().id; pm.environment.set('candidatura_id', id); pm.collectionVariables.set('candidatura_id', id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{dev_token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"mensagem\": \"Tenho 4 anos de experiência com Unity e C#.\"\n}" },
+            "url": { "raw": "{{baseUrl}}/oferta/{{oferta_id}}/candidatar", "host": ["{{baseUrl}}"], "path": ["oferta", "{{oferta_id}}", "candidatar"] }
+          }
+        },
+        {
+          "name": "GET /oferta/:id/candidaturas - Listar Candidatos (Empresa dona)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{empresa_token}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/oferta/{{oferta_id}}/candidaturas", "host": ["{{baseUrl}}"], "path": ["oferta", "{{oferta_id}}", "candidaturas"] }
+          }
+        },
+        {
+          "name": "PATCH /oferta/candidatura/:id/status - Atualizar Status",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{empresa_token}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"ACEITA\"\n}" },
+            "url": { "raw": "{{baseUrl}}/oferta/candidatura/{{candidatura_id}}/status", "host": ["{{baseUrl}}"], "path": ["oferta", "candidatura", "{{candidatura_id}}", "status"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. Notificações",
+      "item": [
+        {
+          "name": "GET /notificacao - Listar notificações do usuário",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "if (d.notificacoes && d.notificacoes.length > 0) { const nid = d.notificacoes[0].id; pm.environment.set('notificacao_id', nid); pm.collectionVariables.set('notificacao_id', nid); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{dev_token}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/notificacao", "host": ["{{baseUrl}}"], "path": ["notificacao"] }
+          }
+        },
+        {
+          "name": "PATCH /notificacao/:id/lida - Marcar uma como lida",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{dev_token}}", "type": "string" }] },
+            "method": "PATCH",
+            "url": { "raw": "{{baseUrl}}/notificacao/{{notificacao_id}}/lida", "host": ["{{baseUrl}}"], "path": ["notificacao", "{{notificacao_id}}", "lida"] }
+          }
+        },
+        {
+          "name": "PATCH /notificacao/ler-todas - Marcar todas como lidas",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{dev_token}}", "type": "string" }] },
+            "method": "PATCH",
+            "url": { "raw": "{{baseUrl}}/notificacao/ler-todas", "host": ["{{baseUrl}}"], "path": ["notificacao", "ler-todas"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Segurança (401 / 403)",
+      "item": [
+        {
+          "name": "GET /auth/me sem token -> 401",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/auth/me", "host": ["{{baseUrl}}"], "path": ["auth", "me"] }
+          }
+        },
+        {
+          "name": "POST /game com Gamer -> 403",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('403 Forbidden', () => pm.response.to.have.status(403));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{ \"nomeGameJam\": \"X\", \"tema\": \"Y\", \"regras\": \"R\", \"descricaoGameJam\": \"D\" }" },
+            "url": { "raw": "{{baseUrl}}/game", "host": ["{{baseUrl}}"], "path": ["game"] }
+          }
+        }
+      ]
+    }
+  ]
+}

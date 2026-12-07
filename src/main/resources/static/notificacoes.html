@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OdysPlay | Notificações</title>
+  <link rel="stylesheet" href="css/odysplay.css">
+</head>
+<body class="hex-grid-bg">
+  <header id="appHeader"></header>
+
+  <main class="container" style="width: min(900px, 94%);">
+    <div class="page-header">
+      <div>
+        <h1>Central de Notificações</h1>
+        <p class="muted" style="margin:0;">
+          Legenda de cores:
+          <span class="badge badge-green">Verde: Sucesso</span>
+          <span class="badge badge-red">Vermelho: Erro</span>
+          <span class="badge badge-amber">Amarelo: Aviso</span>
+          <span class="badge badge-gold">Dourado: Informativo</span>
+        </p>
+      </div>
+      <button type="button" id="markAllReadBtn" class="secondary sm">Marcar todas como lidas</button>
+    </div>
+
+    <section id="notifList">
+      <div class="card">Carregando notificações...</div>
+    </section>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    async function loadNotifs() {
+      const el = document.getElementById('notifList');
+      try {
+        const data = await apiRequest('/notificacao');
+        const list = data?.notificacoes || [];
+        if (list.length === 0) {
+          el.innerHTML = '<div class="empty-state">Nenhuma notificação encontrada no momento.</div>';
+          return;
+        }
+
+        const badgeClass = {
+          SUCESSO: 'badge-green',
+          ERRO: 'badge-red',
+          AVISO: 'badge-amber',
+          INFORMATIVO: 'badge-gold'
+        };
+
+        el.innerHTML = list.map(n => `
+          <article class="card notif-card ${escapeHtml(n.tipo)} ${n.lida ? '' : 'unread'}">
+            <div class="between">
+              <div class="row">
+                <span class="badge ${badgeClass[n.tipo] || 'badge-gold'}">${escapeHtml(n.tipo)}</span>
+                <span class="badge badge-cyan">${escapeHtml(n.categoriaEvento)}</span>
+                ${!n.lida ? '<span class="badge badge-cyan">Nova</span>' : ''}
+              </div>
+              <span class="muted" style="font-size:0.84rem;">${formatDateTime(n.dataCriacao)}</span>
+            </div>
+            <h3 style="margin: 10px 0 4px;">${escapeHtml(n.titulo)}</h3>
+            <p class="muted" style="margin: 0 0 10px;">${escapeHtml(n.mensagem)}</p>
+            <div class="row">
+              ${n.linkReferencia ? `<a href="${escapeHtml(n.linkReferencia)}" class="btn secondary sm">Abrir referência</a>` : ''}
+              ${!n.lida ? `<button type="button" class="cyan sm js-read-btn" data-id="${n.id}">Marcar como lida</button>` : '<span class="muted" style="font-size:0.82rem;">Lida</span>'}
+            </div>
+          </article>
+        `).join('');
+
+        el.querySelectorAll('.js-read-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            await apiRequest(`/notificacao/${btn.dataset.id}/lida`, { method: 'PATCH' });
+            await loadNotifs();
+            await refreshUnreadBell();
+          });
+        });
+      } catch (err) {
+        el.innerHTML = `<div class="msg error">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    (async () => {
+      const session = await initAppShell('notificacoes');
+      if (!session) return;
+      await loadNotifs();
+
+      document.getElementById('markAllReadBtn').addEventListener('click', async () => {
+        await apiRequest('/notificacao/ler-todas', { method: 'PATCH' });
+        await loadNotifs();
+        await refreshUnreadBell();
+      });
+    })();
+  </script>
+</body>
+</html>

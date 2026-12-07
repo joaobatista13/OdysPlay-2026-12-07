@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OdysPlay | Comunidade</title>
+  <link rel="stylesheet" href="css/odysplay.css">
+</head>
+<body class="hex-grid-bg">
+  <header id="appHeader"></header>
+
+  <main class="container">
+    <div class="between" style="margin-bottom: 14px;">
+      <a href="comunidades.html" class="btn secondary sm">← Todas as Comunidades</a>
+      <button type="button" id="toggleComPostFormBtn" aria-expanded="false">+ Nova Publicação</button>
+    </div>
+
+    <div id="communityHeaderCard" class="card card-gold" style="margin-bottom: 20px;">Carregando comunidade...</div>
+
+    <div class="feed-layout">
+      <section>
+        <article id="createComPostCard" class="card hidden" style="margin-bottom: 18px;">
+          <h2 style="font-size: 1.15rem; color: var(--gold);">Publicar nesta Comunidade</h2>
+          <form id="comPostForm">
+            <div class="field"><label for="cpTitulo">Título *</label><input id="cpTitulo" required maxlength="100"></div>
+            <div class="field"><label for="cpConteudo">Conteúdo *</label><textarea id="cpConteudo" required></textarea></div>
+            <div class="row">
+              <button type="submit">Publicar na Comunidade</button>
+              <button type="button" id="cancelComPostFormBtn" class="secondary">Cancelar</button>
+            </div>
+          </form>
+        </article>
+        <div id="cpMsg" class="hidden" style="margin-bottom: 16px;"></div>
+
+        <div id="comPostsList">Carregando publicações da comunidade...</div>
+      </section>
+
+      <aside>
+        <article class="card">
+          <h3 style="color: var(--cyan);">Participantes</h3>
+          <div id="membersList" class="muted">Carregando...</div>
+        </article>
+      </aside>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    const comId = new URLSearchParams(window.location.search).get('id');
+    let currentSession = null;
+
+    async function loadCommunity() {
+      const card = document.getElementById('communityHeaderCard');
+      if (!comId) {
+        card.innerHTML = '<div class="msg error">Comunidade não informada.</div>';
+        return;
+      }
+      try {
+        const c = await apiRequest(`/comunidade/${comId}`);
+        const isOwner = Number(c.idUsuario) === Number(currentSession.user.id)
+          || currentSession.activeProfile === 'ADMIN';
+
+        card.innerHTML = `
+          <div class="between">
+            <div>
+              <span class="badge badge-cyan">${escapeHtml(c.topicoPrincipal)}</span>
+              <h1 style="margin: 8px 0 4px; color: var(--gold);">${escapeHtml(c.nome)}</h1>
+              <p class="muted" style="margin: 0;">${escapeHtml(c.descricao)}</p>
+            </div>
+            <div class="row">
+              <button type="button" id="joinLeaveBtn" class="${c.membro ? 'secondary' : 'success'}">
+                ${c.membro ? 'Sair da Comunidade' : 'Entrar na Comunidade'}
+              </button>
+              ${isOwner ? `<button type="button" id="toggleEditComBtn" class="secondary sm">Editar</button>` : ''}
+              ${isOwner ? `<button type="button" id="deleteComBtn" class="danger sm">Excluir Comunidade</button>` : ''}
+            </div>
+          </div>
+          <div id="comHeaderMsg" class="hidden"></div>
+          ${isOwner ? `
+            <form id="editComForm" class="hidden" style="margin-top: 14px;">
+              <hr class="divider">
+              <div class="grid-2">
+                <div class="field"><label for="edComNome">Nome *</label><input id="edComNome" value="${escapeHtml(c.nome)}" required maxlength="100"></div>
+                <div class="field"><label for="edComTopico">Tópico principal *</label><input id="edComTopico" value="${escapeHtml(c.topicoPrincipal)}" required maxlength="50"></div>
+              </div>
+              <div class="field"><label for="edComDesc">Descrição *</label><input id="edComDesc" value="${escapeHtml(c.descricao)}" required maxlength="255"></div>
+              <div class="field"><label for="edComRegras">Regras</label><textarea id="edComRegras">${escapeHtml(c.regras || '')}</textarea></div>
+              <button type="submit" class="cyan sm">Salvar Alterações</button>
+            </form>
+          ` : ''}
+          <hr class="divider">
+          <div class="grid-2">
+            <div>
+              <strong>Regras de Convivência</strong>
+              <p class="muted" style="white-space: pre-line; margin: 4px 0 0;">${escapeHtml(c.regras || 'Respeito mútuo e foco em jogos.')}</p>
+            </div>
+            <div>
+              <strong>Informações</strong>
+              <p class="muted" style="margin: 4px 0 0;">
+                Criador: <a href="perfil.html?id=${c.idUsuario}">${escapeHtml(c.criadorNome || 'Usuário')}</a><br>
+                Criada em: ${formatDateTime(c.dataCriacao)}<br>
+                Membros: <strong>${Number(c.membrosCount || 0)}</strong>
+              </p>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('joinLeaveBtn').addEventListener('click', async () => {
+          try {
+            const method = c.membro ? 'DELETE' : 'POST';
+            const path = c.membro ? `/comunidade/${comId}/sair` : `/comunidade/${comId}/entrar`;
+            await apiRequest(path, { method });
+            await loadCommunity();
+            await loadMembers();
+          } catch (err) {
+            showMessageBox('comHeaderMsg', err.message, 'error');
+          }
+        });
+
+        if (isOwner) {
+          document.getElementById('toggleEditComBtn').addEventListener('click', () => {
+            document.getElementById('editComForm').classList.toggle('hidden');
+          });
+          document.getElementById('editComForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+              await apiRequest(`/comunidade/${comId}`, {
+                method: 'PUT',
+                body: JSON.stringify({
+                  nome: document.getElementById('edComNome').value.trim(),
+                  topicoPrincipal: document.getElementById('edComTopico').value.trim(),
+                  descricao: document.getElementById('edComDesc').value.trim(),
+                  regras: document.getElementById('edComRegras').value.trim()
+                })
+              });
+              await loadCommunity();
+              showMessageBox('comHeaderMsg', 'Comunidade atualizada com sucesso!', 'success');
+            } catch (err) {
+              showMessageBox('comHeaderMsg', err.message, 'error');
+            }
+          });
+          document.getElementById('deleteComBtn').addEventListener('click', async () => {
+            if (!confirm('Deseja excluir esta comunidade?')) return;
+            try {
+              await apiRequest(`/comunidade/${comId}`, { method: 'DELETE' });
+              window.location.href = 'comunidades.html';
+            } catch (err) {
+              showMessageBox('comHeaderMsg', err.message, 'error');
+            }
+          });
+        }
+      } catch (err) {
+        card.innerHTML = `<div class="msg error">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function loadCommunityPosts() {
+      const listEl = document.getElementById('comPostsList');
+      if (!comId) return;
+      try {
+        const posts = await apiRequest(`/noticia?comunidadeId=${encodeURIComponent(comId)}`);
+        if (!Array.isArray(posts) || posts.length === 0) {
+          listEl.innerHTML = '<div class="empty-state">Nenhuma publicação nesta comunidade ainda.</div>';
+          return;
+        }
+        listEl.innerHTML = posts.map(p => renderPostCard(p, currentSession.user.id, { onDelete: true })).join('');
+        bindPostCardActions(listEl, { onLiked: loadCommunityPosts, onDeleted: loadCommunityPosts });
+      } catch (err) {
+        listEl.innerHTML = `<div class="msg error">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function loadMembers() {
+      const el = document.getElementById('membersList');
+      if (!comId) return;
+      try {
+        const members = await apiRequest(`/comunidade/${comId}/membros`);
+        if (!Array.isArray(members) || members.length === 0) {
+          el.innerHTML = 'Nenhum participante ainda.';
+          return;
+        }
+        el.innerHTML = members.map(m => `
+          <div style="padding: 6px 0; border-bottom: 1px solid var(--border-metallic);">
+            <a href="perfil.html?id=${m.id}"><strong>${escapeHtml(m.nome)}</strong></a>
+            <div class="muted" style="font-size:0.82rem;">@${escapeHtml(m.username)}</div>
+          </div>
+        `).join('');
+      } catch (err) {
+        el.innerHTML = `<span class="muted">${escapeHtml(err.message)}</span>`;
+      }
+    }
+
+    (async () => {
+      currentSession = await initAppShell('comunidades');
+      if (!currentSession) return;
+      await Promise.all([loadCommunity(), loadCommunityPosts(), loadMembers()]);
+
+      const createComPostCard = document.getElementById('createComPostCard');
+      const toggleComPostFormBtn = document.getElementById('toggleComPostFormBtn');
+      const comPostForm = document.getElementById('comPostForm');
+
+      toggleComPostFormBtn.addEventListener('click', () => {
+        const isOpen = !createComPostCard.classList.toggle('hidden');
+        toggleComPostFormBtn.setAttribute('aria-expanded', String(isOpen));
+        if (isOpen) showMessageBox('cpMsg', '', 'info');
+      });
+      document.getElementById('cancelComPostFormBtn').addEventListener('click', () => {
+        comPostForm.reset();
+        createComPostCard.classList.add('hidden');
+        toggleComPostFormBtn.setAttribute('aria-expanded', 'false');
+        showMessageBox('cpMsg', '', 'info');
+      });
+
+      comPostForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          await apiRequest('/noticia', {
+            method: 'POST',
+            body: JSON.stringify({
+              titulo: document.getElementById('cpTitulo').value.trim(),
+              conteudo: document.getElementById('cpConteudo').value.trim(),
+              categoria: 'POSTAGEM',
+              autor: currentSession.user.nome,
+              idComunidade: Number(comId)
+            })
+          });
+          e.target.reset();
+          createComPostCard.classList.add('hidden');
+          toggleComPostFormBtn.setAttribute('aria-expanded', 'false');
+          showMessageBox('cpMsg', 'Publicação adicionada à comunidade!', 'success');
+          await loadCommunityPosts();
+        } catch (err) {
+          showMessageBox('cpMsg', err.message, 'error');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

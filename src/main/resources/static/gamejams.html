@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OdysPlay | Game Jams</title>
+  <link rel="stylesheet" href="css/odysplay.css">
+</head>
+<body class="hex-grid-bg">
+  <header id="appHeader"></header>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Game Jams OdysPlay</h1>
+        <p class="muted" style="margin:0;">Competições e maratonas de desenvolvimento organizadas pelos estúdios.</p>
+      </div>
+      <button type="button" id="toggleJamFormBtn" class="hidden">+ Nova Game Jam</button>
+    </div>
+
+    <div id="roleNotice" class="msg info hidden"></div>
+
+    <article id="createJamCard" class="card card-gold hidden" style="margin-bottom: 20px;">
+      <h2 style="color: var(--gold);">Criar Nova Game Jam (Empresa)</h2>
+      <form id="createJamForm">
+        <div class="grid-2">
+          <div class="field"><label for="jamNome">Nome da Game Jam *</label><input id="jamNome" required maxlength="100"></div>
+          <div class="field"><label for="jamTema">Tema *</label><input id="jamTema" required maxlength="100"></div>
+        </div>
+        <div class="grid-3">
+          <div class="field"><label for="jamLimite">Prazo de inscrição</label><input id="jamLimite" type="date"></div>
+          <div class="field"><label for="jamResultado">Data dos vencedores</label><input id="jamResultado" type="date"></div>
+          <div class="field"><label for="jamMax">Máx. participantes</label><input id="jamMax" type="number" min="1" placeholder="Ex: 50"></div>
+        </div>
+        <div class="field"><label for="jamPremios">Premiações</label><input id="jamPremios" maxlength="255" placeholder="Ex: Troféu + R$ 5.000"></div>
+        <div class="field"><label for="jamDesc">Descrição *</label><textarea id="jamDesc" required></textarea></div>
+        <div class="field"><label for="jamRegras">Regras *</label><textarea id="jamRegras" required></textarea></div>
+        <div class="row">
+          <button type="submit">Publicar Game Jam</button>
+          <button type="button" id="cancelJamBtn" class="secondary">Cancelar</button>
+        </div>
+      </form>
+      <div id="jamFormMsg" class="hidden"></div>
+    </article>
+
+    <section id="jamsGrid" class="grid-2">
+      <div class="card">Carregando Game Jams...</div>
+    </section>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    let currentSession = null;
+
+    async function loadJams() {
+      const grid = document.getElementById('jamsGrid');
+      try {
+        const jams = await apiRequest('/game');
+        if (!Array.isArray(jams) || jams.length === 0) {
+          grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">Nenhuma Game Jam cadastrada ainda.</div>';
+          return;
+        }
+        grid.innerHTML = jams.map(j => `
+          <article class="card card-gold">
+            <div class="between">
+              <span class="badge badge-gold">${escapeHtml(j.tema)}</span>
+              ${j.inscritoPeloDev ? '<span class="badge badge-green">Inscrito</span>' : ''}
+            </div>
+            <h3 style="margin: 10px 0 6px; color: var(--text);">${escapeHtml(j.nomeGameJam)}</h3>
+            <p class="muted" style="margin: 0 0 10px;">${escapeHtml(j.descricaoGameJam)}</p>
+            <div class="muted" style="font-size:0.86rem; margin-bottom:12px;">
+              <div><strong>Organizador:</strong> ${escapeHtml(j.nomeEmpresa || 'Comunidade OdysPlay')}</div>
+              <div><strong>Premiação:</strong> ${escapeHtml(j.premios || 'A definir')}</div>
+              <div><strong>Prazo:</strong> ${formatDate(j.dataLimiteInscricao)} · <strong>Inscritos:</strong> ${Number(j.inscritosCount || 0)}${j.maxParticipantes ? ` / ${j.maxParticipantes}` : ''}</div>
+            </div>
+            <a href="gamejam.html?id=${j.id}" class="btn cyan sm">Ver Regras e Detalhes</a>
+          </article>
+        `).join('');
+      } catch (err) {
+        grid.innerHTML = `<div class="msg error" style="grid-column:1/-1;">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    (async () => {
+      currentSession = await initAppShell('gamejams');
+      if (!currentSession) return;
+
+      const role = currentSession.activeProfile;
+      const canCreate = role === 'EMPRESA' || role === 'ADMIN';
+      if (canCreate) {
+        document.getElementById('toggleJamFormBtn').classList.remove('hidden');
+      } else if (role === 'USER') {
+        const notice = document.getElementById('roleNotice');
+        notice.textContent = 'Você está navegando como Gamer. Apenas o perfil Dev pode se inscrever em Game Jams e apenas Empresas podem organizá-las.';
+        notice.classList.remove('hidden');
+      }
+
+      await loadJams();
+
+      document.getElementById('toggleJamFormBtn').addEventListener('click', () => {
+        document.getElementById('createJamCard').classList.toggle('hidden');
+      });
+      document.getElementById('cancelJamBtn').addEventListener('click', () => {
+        document.getElementById('createJamCard').classList.add('hidden');
+      });
+
+      document.getElementById('createJamForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const maxVal = document.getElementById('jamMax').value;
+        try {
+          await apiRequest('/game', {
+            method: 'POST',
+            body: JSON.stringify({
+              nomeGameJam: document.getElementById('jamNome').value.trim(),
+              tema: document.getElementById('jamTema').value.trim(),
+              dataLimiteInscricao: document.getElementById('jamLimite').value || null,
+              dataResultado: document.getElementById('jamResultado').value || null,
+              maxParticipantes: maxVal ? Number(maxVal) : null,
+              premios: document.getElementById('jamPremios').value.trim(),
+              descricaoGameJam: document.getElementById('jamDesc').value.trim(),
+              regras: document.getElementById('jamRegras').value.trim()
+            })
+          });
+          e.target.reset();
+          e.target.closest('article').classList.add('hidden');
+          showMessageBox('jamFormMsg', '', 'info');
+          await loadJams();
+        } catch (err) {
+          showMessageBox('jamFormMsg', err.message, 'error');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

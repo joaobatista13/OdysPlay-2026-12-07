@@ -40,7 +40,7 @@ public class Empresa {
     @Column(name = "descricao", columnDefinition = "TEXT")
     private String descricao;
 
-    @Column(name = "cnpj", length = 18)
+    @Column(name = "cnpj", length = 18, unique = true)
     private String cnpj;
 
     @Column(name = "websiteUrl", length = 255)
@@ -52,6 +52,10 @@ public class Empresa {
     @OneToMany(mappedBy = "empresa")
     @JsonIgnore
     private List<Game> games = new ArrayList<>();
+
+    @OneToMany(mappedBy = "empresa", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
+    private List<OfertaEmprego> ofertas = new ArrayList<>();
 
     @JsonProperty("idUsuario")
     public Long getIdUsuario() {

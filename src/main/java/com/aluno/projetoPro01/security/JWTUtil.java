@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import javax.crypto.SecretKey;
 
+import com.aluno.projetoPro01.models.enums.ProfileEnum;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -33,41 +34,27 @@ public class JWTUtil {
         }
     }
 
-    /**
-     * Gera um token JWT para o usuário autenticado a partir de UserDetails.
-     */
     public String generateToken(UserDetails userDetails) {
         return generateToken(userDetails.getUsername());
     }
 
-    /**
-     * Gera um token JWT com username como subject e email como claim.
-     * A senha é usada apenas para autenticação e nunca é incluída no token.
-     */
     public String generateToken(UserSpringSecurity userDetails) {
-        return generateToken(userDetails.getUsername(), userDetails.getEmail(), this.expiration);
+        return generateToken(userDetails.getUsername(), userDetails.getEmail(), userDetails.getActiveProfile(), this.expiration);
     }
 
-    /**
-     * Gera um token JWT com base apenas no username.
-     * Subject: username
-     * IssuedAt: data atual
-     * Expiration: data atual + expiração padrão (24h = 86400000ms)
-     * Assinatura: HS256 com a chave secreta
-     */
+    public String generateToken(UserSpringSecurity userDetails, ProfileEnum activeProfile) {
+        return generateToken(userDetails.getUsername(), userDetails.getEmail(), activeProfile, this.expiration);
+    }
+
     public String generateToken(String username) {
         return generateToken(username, this.expiration);
     }
 
-    /**
-     * Gera um token JWT com tempo de expiração customizado em milissegundos.
-     * Útil para testes automatizados de expiração de token.
-     */
     public String generateToken(String username, long customExpirationMillis) {
-        return generateToken(username, null, customExpirationMillis);
+        return generateToken(username, null, null, customExpirationMillis);
     }
 
-    private String generateToken(String username, String email, long customExpirationMillis) {
+    private String generateToken(String username, String email, ProfileEnum activeProfile, long customExpirationMillis) {
         var tokenBuilder = Jwts.builder()
                 .subject(username)
                 .issuedAt(new Date())
@@ -75,28 +62,38 @@ public class JWTUtil {
         if (email != null && !email.isBlank()) {
             tokenBuilder.claim("email", email);
         }
+        if (activeProfile != null) {
+            tokenBuilder.claim("activeProfile", activeProfile.name());
+        }
         return tokenBuilder.signWith(getSigningKey()).compact();
     }
 
-    /**
-     * Extrai o nome de usuário (subject) do token JWT.
-     */
     public String getUsernameFromToken(String token) {
         Claims claims = getClaimsFromToken(token);
         return claims != null ? claims.getSubject() : null;
     }
 
-    /**
-     * Valida se o token é válido para o usuário fornecido.
-     */
+    public ProfileEnum getActiveProfileFromToken(String token) {
+        Claims claims = getClaimsFromToken(token);
+        if (claims == null) {
+            return null;
+        }
+        String profileClaim = claims.get("activeProfile", String.class);
+        if (profileClaim == null || profileClaim.isBlank()) {
+            return null;
+        }
+        try {
+            return ProfileEnum.fromNameOrRole(profileClaim);
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+    }
+
     public boolean validateToken(String token, UserDetails userDetails) {
         final String username = getUsernameFromToken(token);
         return (username != null && username.equals(userDetails.getUsername()) && !isTokenExpired(token));
     }
 
-    /**
-     * Valida a assinatura e a expiração do token.
-     */
     public boolean validateToken(String token) {
         Claims claims = getClaimsFromToken(token);
         if (claims != null) {
@@ -108,9 +105,6 @@ public class JWTUtil {
         return false;
     }
 
-    /**
-     * Verifica se o token já expirou.
-     */
     public boolean isTokenExpired(String token) {
         Claims claims = getClaimsFromToken(token);
         if (claims == null || claims.getExpiration() == null) {
@@ -119,10 +113,6 @@ public class JWTUtil {
         return claims.getExpiration().before(new Date());
     }
 
-    /**
-     * Extrai as claims (payload) do token JWT.
-     * Captura qualquer exceção (token expirado, malformado, etc.) retornando null com segurança.
-     */
     private Claims getClaimsFromToken(String token) {
         try {
             return Jwts.parser()
@@ -135,9 +125,6 @@ public class JWTUtil {
         }
     }
 
-    /**
-     * Converte a string secreta em uma chave HMAC compatível com JJWT 0.12+.
-     */
     private SecretKey getSigningKey() {
         return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }

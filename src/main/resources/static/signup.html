@@ -1,12 +1,203 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OdysPlay | Cadastro</title><link rel="stylesheet" href="styles.css"></head>
-<body><main class="auth"><section class="panel"><div class="brand">ODYSPLAY</div><h1>Criar conta</h1>
-<form id="signupForm">
-<div class="field"><label for="nome">Nome</label><input id="nome" required></div>
-<div class="field"><label for="newUsername">Username</label><input id="newUsername" required></div>
-<div class="field"><label for="email">E-mail</label><input id="email" type="email" required></div>
-<div class="field"><label for="newPassword">Senha</label><input id="newPassword" type="password" required minlength="6"></div>
-<div class="field"><label for="biografia">Biografia (opcional)</label><textarea id="biografia"></textarea></div>
-<button type="submit">Cadastrar</button></form><div id="message" aria-live="polite"></div>
-<p class="muted"><a href="index.html">Voltar ao login</a></p></section></main>
-<script src="script.js"></script><script>document.getElementById('signupForm').addEventListener('submit',signup);</script></body></html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OdysPlay | Cadastro</title>
+  <link rel="stylesheet" href="css/odysplay.css">
+</head>
+<body class="hex-grid-bg">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-logo" aria-hidden="true"></span>
+        <span>ODYSPLAY</span>
+      </a>
+      <div class="row">
+        <a href="index.html" class="btn secondary sm">Início</a>
+        <a href="login.html" class="btn cyan sm">Já tenho conta</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="auth-container" style="width: min(620px, 94%);">
+    <section class="panel card-gold">
+      <h1 style="margin-top:0; color: var(--gold);">Criar Conta no OdysPlay</h1>
+      <p class="muted">Escolha o tipo de perfil para personalizar sua experiência na plataforma.</p>
+
+      <div class="tabs" id="signupProfileTabs">
+        <button type="button" class="tab-btn active" data-type="USER">User / Gamer</button>
+        <button type="button" class="tab-btn" data-type="DEV">Dev</button>
+        <button type="button" class="tab-btn" data-type="EMPRESA">Empresa</button>
+      </div>
+
+      <div id="profileHint" class="msg info">
+        Perfil <strong>User / Gamer</strong>: publique ideias, participe de comunidades, curta e comente publicações.
+      </div>
+
+      <form id="signupForm">
+        <div class="grid-2">
+          <div class="field">
+            <label for="nome">Nome completo *</label>
+            <input id="nome" required maxlength="100">
+          </div>
+          <div class="field">
+            <label for="username">Username *</label>
+            <input id="username" required minlength="3" maxlength="50" placeholder="ex: player_br">
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="email">E-mail *</label>
+            <input id="email" type="email" required maxlength="100">
+          </div>
+          <div class="field">
+            <label for="password">Senha (mín. 6 caracteres) *</label>
+            <input id="password" type="password" required minlength="6" maxlength="100">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="biografia">Biografia / Apresentação</label>
+          <textarea id="biografia" maxlength="255" placeholder="Conte seus interesses no universo dos jogos"></textarea>
+        </div>
+
+        <!-- Campos específicos de Dev -->
+        <div id="devFields" class="hidden">
+          <hr class="divider">
+          <h3 style="color: var(--cyan); margin-bottom: 8px;">Dados do Desenvolvedor (Dev)</h3>
+          <div class="grid-2">
+            <div class="field">
+              <label for="especialidade">Especialidade *</label>
+              <input id="especialidade" maxlength="50" placeholder="Ex: Unity / C#, Pixel Art, Áudio">
+            </div>
+            <div class="field">
+              <label for="dataNascimento">Data de nascimento *</label>
+              <input id="dataNascimento" type="date">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="githubUrl">GitHub / Portfólio</label>
+              <input id="githubUrl" maxlength="255" placeholder="https://github.com/usuario">
+            </div>
+            <div class="field">
+              <label for="devStatus">Disponibilidade</label>
+              <select id="devStatus">
+                <option value="DISPONIVEL">DISPONIVEL</option>
+                <option value="FREELANCER">FREELANCER</option>
+                <option value="CONTRATADO">CONTRATADO</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Campos específicos de Empresa -->
+        <div id="empresaFields" class="hidden">
+          <hr class="divider">
+          <h3 style="color: var(--gold); margin-bottom: 8px;">Dados da Empresa / Estúdio</h3>
+          <div class="grid-2">
+            <div class="field">
+              <label for="nomeEmpresa">Nome da Empresa *</label>
+              <input id="nomeEmpresa" maxlength="100" placeholder="Ex: Estúdio Sul Games">
+            </div>
+            <div class="field">
+              <label for="cnpj">CNPJ *</label>
+              <input id="cnpj" maxlength="18" placeholder="00.000.000/0001-00">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="setor">Setor *</label>
+              <input id="setor" maxlength="50" placeholder="Ex: Desenvolvimento Indie, Publisher">
+            </div>
+            <div class="field">
+              <label for="websiteUrl">Website</label>
+              <input id="websiteUrl" maxlength="255" placeholder="https://estudio.com.br">
+            </div>
+          </div>
+          <div class="field">
+            <label for="descricaoEmpresa">Descrição do Estúdio</label>
+            <textarea id="descricaoEmpresa" placeholder="Missão, projetos e foco do estúdio"></textarea>
+          </div>
+        </div>
+
+        <button type="submit" style="width:100%; margin-top: 8px;">Concluir Cadastro</button>
+      </form>
+
+      <div id="signupMsg" class="hidden" aria-live="polite"></div>
+
+      <hr class="divider">
+      <p class="muted" style="margin-bottom:0;">
+        Já possui cadastro? <a href="login.html">Fazer login</a>
+      </p>
+    </section>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script>
+    let tipoPerfil = 'USER';
+
+    const hints = {
+      USER: 'Perfil <strong>User / Gamer</strong>: publique ideias, participe de comunidades, curta e comente publicações.',
+      DEV: 'Perfil <strong>Dev</strong>: divulgue projetos, inscreva-se em Game Jams e candidate-se a ofertas de emprego.',
+      EMPRESA: 'Perfil <strong>Empresa</strong>: organize Game Jams, publique vagas de emprego e acompanhe candidatos.'
+    };
+
+    function updateProfileForm(type) {
+      tipoPerfil = type;
+      document.querySelectorAll('#signupProfileTabs .tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.type === type);
+      });
+      document.getElementById('profileHint').innerHTML = hints[type];
+      document.getElementById('devFields').classList.toggle('hidden', type !== 'DEV');
+      document.getElementById('empresaFields').classList.toggle('hidden', type !== 'EMPRESA');
+
+      document.getElementById('especialidade').required = (type === 'DEV');
+      document.getElementById('dataNascimento').required = (type === 'DEV');
+      document.getElementById('nomeEmpresa').required = (type === 'EMPRESA');
+      document.getElementById('cnpj').required = (type === 'EMPRESA');
+      document.getElementById('setor').required = (type === 'EMPRESA');
+    }
+
+    document.querySelectorAll('#signupProfileTabs .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => updateProfileForm(btn.dataset.type));
+    });
+
+    document.getElementById('signupForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        tipoPerfil,
+        nome: document.getElementById('nome').value.trim(),
+        username: document.getElementById('username').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        password: document.getElementById('password').value,
+        biografia: document.getElementById('biografia').value.trim()
+      };
+
+      if (tipoPerfil === 'DEV') {
+        payload.especialidade = document.getElementById('especialidade').value.trim();
+        payload.dataNascimento = document.getElementById('dataNascimento').value;
+        payload.githubUrl = document.getElementById('githubUrl').value.trim();
+        payload.status = document.getElementById('devStatus').value;
+      } else if (tipoPerfil === 'EMPRESA') {
+        payload.nomeEmpresa = document.getElementById('nomeEmpresa').value.trim();
+        payload.cnpj = document.getElementById('cnpj').value.trim();
+        payload.setor = document.getElementById('setor').value.trim();
+        payload.websiteUrl = document.getElementById('websiteUrl').value.trim();
+        payload.descricaoEmpresa = document.getElementById('descricaoEmpresa').value.trim();
+      }
+
+      showMessageBox('signupMsg', 'Criando conta no banco de dados...', 'info');
+      try {
+        await registerAccount(payload);
+        showMessageBox('signupMsg', 'Conta criada com sucesso! Entrando no OdysPlay...', 'success');
+        setTimeout(() => { window.location.href = 'home.html'; }, 550);
+      } catch (err) {
+        showMessageBox('signupMsg', err.message || 'Erro ao cadastrar.', 'error');
+      }
+    });
+  </script>
+</body>
+</html>

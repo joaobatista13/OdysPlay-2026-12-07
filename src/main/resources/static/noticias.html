@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OdysPlay | Notícias</title>
+  <link rel="stylesheet" href="css/odysplay.css">
+</head>
+<body class="hex-grid-bg">
+  <header id="appHeader"></header>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Notícias do Universo Gamer</h1>
+        <p class="muted" style="margin:0;">Novidades, atualizações de plataformas/jogos e grandes lançamentos.</p>
+      </div>
+      <div class="row">
+        <input id="newsSearch" type="search" placeholder="Filtrar notícias..." style="width:220px;">
+        <button type="button" id="newsSearchBtn" class="secondary">Buscar</button>
+      </div>
+    </div>
+
+    <div class="tabs" id="newsTabs">
+      <button type="button" class="tab-btn active" data-cat="NOTICIAS">Todas as Notícias</button>
+      <button type="button" class="tab-btn" data-cat="NOVIDADES">Novidades</button>
+      <button type="button" class="tab-btn" data-cat="ATUALIZACOES">Atualizações</button>
+      <button type="button" class="tab-btn" data-cat="LANCAMENTOS">Lançamentos</button>
+    </div>
+
+    <article class="card card-gold" style="margin-bottom: 20px;">
+      <div class="between">
+        <h2 style="margin:0; font-size: 1.1rem; color: var(--gold);">Divulgar Notícia</h2>
+        <button type="button" id="toggleNewsFormBtn" class="secondary sm">+ Nova Notícia</button>
+      </div>
+      <form id="createNewsForm" class="hidden" style="margin-top: 12px;">
+        <div class="grid-2">
+          <div class="field"><label for="newsTitulo">Título *</label><input id="newsTitulo" required maxlength="100"></div>
+          <div class="field"><label for="newsCat">Categoria *</label>
+            <select id="newsCat">
+              <option value="NOVIDADES">NOVIDADES</option>
+              <option value="ATUALIZACOES">ATUALIZACOES</option>
+              <option value="LANCAMENTOS">LANCAMENTOS</option>
+            </select>
+          </div>
+        </div>
+        <div class="field"><label for="newsConteudo">Conteúdo *</label><textarea id="newsConteudo" required></textarea></div>
+        <button type="submit">Publicar Notícia</button>
+      </form>
+      <div id="newsMsg" class="hidden"></div>
+    </article>
+
+    <section id="newsList">
+      <div class="card">Carregando notícias...</div>
+    </section>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    let currentSession = null;
+    let activeCategory = 'NOTICIAS';
+
+    async function loadNews() {
+      const el = document.getElementById('newsList');
+      const q = document.getElementById('newsSearch').value.trim();
+      const params = new URLSearchParams({ categoria: activeCategory });
+      if (q) params.set('q', q);
+
+      try {
+        const items = await apiRequest(`/noticia?${params.toString()}`);
+        if (!Array.isArray(items) || items.length === 0) {
+          el.innerHTML = '<div class="empty-state">Nenhuma notícia encontrada nesta categoria.</div>';
+          return;
+        }
+        el.innerHTML = items.map(n => renderPostCard(n, currentSession.user.id, { onDelete: true })).join('');
+        bindPostCardActions(el, { onLiked: loadNews, onDeleted: loadNews });
+      } catch (err) {
+        el.innerHTML = `<div class="msg error">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    (async () => {
+      currentSession = await initAppShell('noticias');
+      if (!currentSession) return;
+      await loadNews();
+
+      document.querySelectorAll('#newsTabs .tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#newsTabs .tab-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          activeCategory = btn.dataset.cat;
+          loadNews();
+        });
+      });
+
+      document.getElementById('newsSearchBtn').addEventListener('click', loadNews);
+      document.getElementById('newsSearch').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          loadNews();
+        }
+      });
+      document.getElementById('toggleNewsFormBtn').addEventListener('click', () => {
+        document.getElementById('createNewsForm').classList.toggle('hidden');
+      });
+
+      document.getElementById('createNewsForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          await apiRequest('/noticia', {
+            method: 'POST',
+            body: JSON.stringify({
+              titulo: document.getElementById('newsTitulo').value.trim(),
+              categoria: document.getElementById('newsCat').value,
+              conteudo: document.getElementById('newsConteudo').value.trim(),
+              autor: currentSession.user.nome
+            })
+          });
+          e.target.reset();
+          e.target.classList.add('hidden');
+          showMessageBox('newsMsg', 'Notícia publicada com sucesso!', 'success');
+          await loadNews();
+        } catch (err) {
+          showMessageBox('newsMsg', err.message, 'error');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

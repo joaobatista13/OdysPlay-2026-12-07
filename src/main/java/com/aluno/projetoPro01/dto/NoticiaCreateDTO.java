@@ -6,9 +6,10 @@ import jakarta.validation.constraints.NotBlank;
 
 public record NoticiaCreateDTO(
         @NotBlank String titulo,
-        @NotBlank String autor,
+        String autor,
         @NotBlank String conteudo,
         @NotBlank String categoria,
         Long idUsuario,
-        LocalDateTime dataPublicacao) {
+        LocalDateTime dataPublicacao,
+        Long idComunidade) {
 }

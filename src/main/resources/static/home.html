@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OdysPlay | Home</title>
+  <link rel="stylesheet" href="css/odysplay.css">
+</head>
+<body class="hex-grid-bg">
+  <header id="appHeader"></header>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Feed da Comunidade</h1>
+        <p class="muted" style="margin:0;">Acompanhe as publicações mais recentes e compartilhe ideias com o ecossistema OdysPlay.</p>
+      </div>
+      <div class="row">
+        <input id="searchInput" type="search" placeholder="Buscar publicações..." style="width: 240px;">
+        <button type="button" id="searchBtn" class="secondary">Buscar</button>
+        <button type="button" id="togglePostFormBtn" aria-expanded="false">+ Nova Publicação</button>
+      </div>
+    </div>
+
+    <div class="feed-layout">
+      <section>
+        <article id="createPostCard" class="card card-gold hidden" style="margin-bottom: 20px;">
+          <h2 style="font-size: 1.15rem; color: var(--gold);">Nova Publicação</h2>
+          <form id="createPostForm">
+            <div class="grid-2">
+              <div class="field">
+                <label for="postTitulo">Título *</label>
+                <input id="postTitulo" maxlength="100" required placeholder="Sobre o que você quer falar?">
+              </div>
+              <div class="field">
+                <label for="postCategoria">Categoria *</label>
+                <select id="postCategoria" required>
+                  <option value="POSTAGEM">Postagem da Comunidade</option>
+                  <option value="NOVIDADES">Notícia: Novidades</option>
+                  <option value="ATUALIZACOES">Notícia: Atualizações</option>
+                  <option value="LANCAMENTOS">Notícia: Lançamentos</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="postConteudo">Conteúdo *</label>
+              <textarea id="postConteudo" required placeholder="Compartilhe opiniões, dicas de fases, projetos ou notícias..."></textarea>
+            </div>
+            <div class="between">
+              <span class="muted" style="font-size:0.84rem;">As publicações são salvas na entidade unificada <code>Noticia</code>.</span>
+              <div class="row">
+                <button type="submit">Publicar</button>
+                <button type="button" id="cancelPostFormBtn" class="secondary">Cancelar</button>
+              </div>
+            </div>
+          </form>
+        </article>
+        <div id="postFormMsg" class="hidden" style="margin-bottom: 16px;"></div>
+
+        <div id="feedContainer">
+          <div class="card">Carregando publicações recentes...</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    let currentSession = null;
+
+    async function loadFeed(query = '') {
+      const container = document.getElementById('feedContainer');
+      try {
+        const url = query ? `/noticia?q=${encodeURIComponent(query)}` : '/noticia';
+        const posts = await apiRequest(url);
+        if (!Array.isArray(posts) || posts.length === 0) {
+          container.innerHTML = '<div class="empty-state">Nenhuma publicação encontrada. Crie a primeira acima!</div>';
+          return;
+        }
+        container.innerHTML = posts.map(p => renderPostCard(p, currentSession.user.id, { onDelete: true })).join('');
+        bindPostCardActions(container, {
+          onLiked: () => loadFeed(document.getElementById('searchInput').value.trim()),
+          onDeleted: () => loadFeed(document.getElementById('searchInput').value.trim())
+        });
+      } catch (err) {
+        container.innerHTML = `<div class="msg error">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    (async () => {
+      currentSession = await initAppShell('home');
+      if (!currentSession) return;
+
+      await loadFeed();
+
+      const createPostCard = document.getElementById('createPostCard');
+      const togglePostFormBtn = document.getElementById('togglePostFormBtn');
+      const createPostForm = document.getElementById('createPostForm');
+
+      togglePostFormBtn.addEventListener('click', () => {
+        const isOpen = !createPostCard.classList.toggle('hidden');
+        togglePostFormBtn.setAttribute('aria-expanded', String(isOpen));
+        if (isOpen) showMessageBox('postFormMsg', '', 'info');
+      });
+      document.getElementById('cancelPostFormBtn').addEventListener('click', () => {
+        createPostForm.reset();
+        createPostCard.classList.add('hidden');
+        togglePostFormBtn.setAttribute('aria-expanded', 'false');
+        showMessageBox('postFormMsg', '', 'info');
+      });
+
+      document.getElementById('searchBtn').addEventListener('click', () => {
+        loadFeed(document.getElementById('searchInput').value.trim());
+      });
+      document.getElementById('searchInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          loadFeed(e.target.value.trim());
+        }
+      });
+
+      createPostForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+          titulo: document.getElementById('postTitulo').value.trim(),
+          categoria: document.getElementById('postCategoria').value,
+          conteudo: document.getElementById('postConteudo').value.trim(),
+          autor: currentSession.user.nome
+        };
+        try {
+          await apiRequest('/noticia', { method: 'POST', body: JSON.stringify(payload) });
+          e.target.reset();
+          createPostCard.classList.add('hidden');
+          togglePostFormBtn.setAttribute('aria-expanded', 'false');
+          showMessageBox('postFormMsg', 'Publicação criada com sucesso!', 'success');
+          await loadFeed();
+        } catch (err) {
+          showMessageBox('postFormMsg', err.message || 'Erro ao publicar.', 'error');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

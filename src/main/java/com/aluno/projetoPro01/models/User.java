@@ -70,7 +70,7 @@ public class User {
     @ElementCollection(fetch = FetchType.EAGER)
     @Enumerated(EnumType.STRING)
     @CollectionTable(name = "user_profiles", joinColumns = @JoinColumn(name = "user_id"))
-    @Column(name = "profile", nullable = false)
+    @Column(name = "profile", length = 50, nullable = false, columnDefinition = "VARCHAR(50)")
     @JsonProperty(access = Access.WRITE_ONLY)
     private Set<ProfileEnum> profiles = new HashSet<>();
 

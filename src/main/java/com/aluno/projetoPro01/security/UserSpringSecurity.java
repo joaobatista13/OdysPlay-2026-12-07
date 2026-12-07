@@ -1,6 +1,7 @@
 package com.aluno.projetoPro01.security;
 
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -22,21 +23,53 @@ public class UserSpringSecurity implements UserDetails {
     private String email;
     private String password;
     private Set<ProfileEnum> profiles;
+    private Set<ProfileEnum> availableProfiles;
+    private ProfileEnum activeProfile;
     private Collection<? extends GrantedAuthority> authorities;
 
     public UserSpringSecurity(Long id, String username, String password, Set<ProfileEnum> profileEnums) {
-        this(id, username, null, password, profileEnums);
+        this(id, username, null, password, profileEnums, null);
     }
 
     public UserSpringSecurity(Long id, String username, String email, String password, Set<ProfileEnum> profileEnums) {
+        this(id, username, email, password, profileEnums, null);
+    }
+
+    public UserSpringSecurity(
+            Long id,
+            String username,
+            String email,
+            String password,
+            Set<ProfileEnum> profileEnums,
+            ProfileEnum activeProfile) {
         this.id = id;
         this.username = username;
         this.email = email;
         this.password = password;
-        this.profiles = profileEnums != null ? profileEnums : Set.of();
+        this.availableProfiles = profileEnums != null ? Set.copyOf(profileEnums) : Set.of();
+        this.activeProfile = activeProfile;
+
+        if (activeProfile != null && this.availableProfiles.contains(activeProfile)) {
+            if (activeProfile == ProfileEnum.ADMIN) {
+                Set<ProfileEnum> adminSet = new HashSet<>(this.availableProfiles);
+                adminSet.add(ProfileEnum.ADMIN);
+                adminSet.add(ProfileEnum.USER);
+                this.profiles = Set.copyOf(adminSet);
+            } else {
+                this.profiles = Set.of(activeProfile);
+            }
+        } else {
+            this.profiles = this.availableProfiles;
+        }
+
         this.authorities = this.profiles.stream()
                 .map(x -> new SimpleGrantedAuthority(x.getDescription()))
                 .collect(Collectors.toList());
+    }
+
+    public UserSpringSecurity scopedTo(ProfileEnum targetActiveProfile) {
+        return new UserSpringSecurity(
+                this.id, this.username, this.email, this.password, this.availableProfiles, targetActiveProfile);
     }
 
     @Override

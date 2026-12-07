@@ -54,6 +54,10 @@ public class Dev {
     @JsonIgnore
     private List<Game> games = new ArrayList<>();
 
+    @OneToMany(mappedBy = "dev", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
+    private List<Projeto> projetos = new ArrayList<>();
+
     @JsonProperty("idUsuario")
     public Long getIdUsuario() {
         return user != null ? user.getId() : null;

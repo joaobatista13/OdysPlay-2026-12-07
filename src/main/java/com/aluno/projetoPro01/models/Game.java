@@ -1,10 +1,15 @@
 package com.aluno.projetoPro01.models;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "game")
@@ -52,6 +57,22 @@ public class Game {
 
     @Column(name = "premios", length = 255)
     private String premios;
+
+    @Column(name = "data_limite_inscricao")
+    private LocalDate dataLimiteInscricao;
+
+    @Column(name = "data_resultado")
+    private LocalDate dataResultado;
+
+    @Column(name = "max_participantes")
+    private Integer maxParticipantes;
+
+    @Column(name = "tipo", length = 30)
+    private String tipo = "PUBLICA";
+
+    @OneToMany(mappedBy = "game", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
+    private List<GameJamInscricao> inscricoes = new ArrayList<>();
 
     @JsonProperty("idDev")
     public Long getIdDev() {

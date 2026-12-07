@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OdysPlay | Login</title>
+  <link rel="stylesheet" href="css/odysplay.css">
+</head>
+<body class="hex-grid-bg">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-logo" aria-hidden="true"></span>
+        <span>ODYSPLAY</span>
+      </a>
+      <div class="row">
+        <a href="index.html" class="btn secondary sm">Início</a>
+        <a href="signup.html" class="btn sm">Cadastrar</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="auth-container">
+    <section class="panel card-gold">
+      <h1 style="margin-top:0; color: var(--gold);">Entrar no OdysPlay</h1>
+      <p class="muted">Selecione o perfil que deseja utilizar e informe suas credenciais.</p>
+
+      <div class="field">
+        <label>Perfil de acesso</label>
+        <div class="tabs" id="loginProfileTabs">
+          <button type="button" class="tab-btn active" data-profile="USER">User / Gamer</button>
+          <button type="button" class="tab-btn" data-profile="DEV">Dev</button>
+          <button type="button" class="tab-btn" data-profile="EMPRESA">Empresa</button>
+        </div>
+      </div>
+
+      <form id="loginForm">
+        <div class="field">
+          <label for="loginUsername">E-mail ou Username</label>
+          <input id="loginUsername" autocomplete="username" placeholder="seu_username ou voce@email.com" required>
+        </div>
+        <div class="field">
+          <label for="loginPassword">Senha</label>
+          <input id="loginPassword" type="password" autocomplete="current-password" required>
+        </div>
+        <button type="submit" style="width:100%;">Entrar na Plataforma</button>
+      </form>
+
+      <div id="loginMsg" class="hidden" aria-live="polite"></div>
+
+      <hr class="divider">
+      <p class="muted" style="margin-bottom:0;">
+        Ainda não tem conta? <a href="signup.html">Criar conta (Gamer, Dev ou Empresa)</a>
+      </p>
+    </section>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script>
+    let selectedProfile = 'USER';
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('expired') === '1') {
+      showMessageBox('loginMsg', 'Sua sessão expirou ou o token não é válido. Faça login novamente.', 'warning');
+    }
+
+    document.querySelectorAll('#loginProfileTabs .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#loginProfileTabs .tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedProfile = btn.dataset.profile;
+      });
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('loginUsername').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      if (!username || !password) {
+        showMessageBox('loginMsg', 'Preencha usuário/e-mail e senha.', 'error');
+        return;
+      }
+      showMessageBox('loginMsg', 'Autenticando...', 'info');
+      try {
+        await loginAccount({ username, password, profile: selectedProfile });
+        showMessageBox('loginMsg', 'Login realizado com sucesso! Redirecionando...', 'success');
+        setTimeout(() => { window.location.href = 'home.html'; }, 350);
+      } catch (err) {
+        showMessageBox('loginMsg', err.message || 'Falha ao autenticar.', 'error');
+      }
+    });
+  </script>
+</body>
+</html>
